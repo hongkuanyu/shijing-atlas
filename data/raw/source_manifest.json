@@ -1,0 +1,20 @@
+{
+  "source": "chinese-poetry",
+  "source_url": "https://github.com/chinese-poetry/chinese-poetry",
+  "license_note": "原始数据版权归原项目及相应整理者所有，本项目仅用于课程学习。",
+  "poem_count": 354,
+  "author_count": 20,
+  "files_used": [
+    "tang300.json",
+    "poet.tang.0.json",
+    "poet.tang.1000.json",
+    "poet.tang.2000.json",
+    "poet.tang.3000.json",
+    "poet.tang.4000.json",
+    "poet.tang.5000.json",
+    "poet.tang.6000.json",
+    "poet.tang.7000.json",
+    "poet.tang.8000.json",
+    "poet.tang.9000.json"
+  ]
+}

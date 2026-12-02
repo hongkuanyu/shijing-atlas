@@ -1,0 +1,1209 @@
+[
+  {
+    "image_id": "IMG001",
+    "image_name": "月",
+    "category": "自然",
+    "aliases": [
+      "月",
+      "明月",
+      "月色",
+      "月光",
+      "新月",
+      "残月"
+    ],
+    "description": "寄托思念、时间与清冷审美的核心意象。"
+  },
+  {
+    "image_id": "IMG002",
+    "image_name": "日",
+    "category": "自然",
+    "aliases": [
+      "日",
+      "落日",
+      "夕阳",
+      "旭日",
+      "白日",
+      "斜阳"
+    ],
+    "description": "光明、时间流逝与生命意识的象征。"
+  },
+  {
+    "image_id": "IMG003",
+    "image_name": "山",
+    "category": "自然",
+    "aliases": [
+      "山",
+      "青山",
+      "空山",
+      "群山",
+      "高山"
+    ],
+    "description": "稳定、隐逸与精神高度的常见象征。"
+  },
+  {
+    "image_id": "IMG004",
+    "image_name": "水",
+    "category": "自然",
+    "aliases": [
+      "水",
+      "流水",
+      "碧水",
+      "寒水",
+      "秋水"
+    ],
+    "description": "时间、柔情与漂泊感的流动意象。"
+  },
+  {
+    "image_id": "IMG005",
+    "image_name": "江",
+    "category": "自然",
+    "aliases": [
+      "江",
+      "大江",
+      "长江",
+      "江山",
+      "江流"
+    ],
+    "description": "空间延展、历史兴亡与离愁的载体。"
+  },
+  {
+    "image_id": "IMG006",
+    "image_name": "河",
+    "category": "自然",
+    "aliases": [
+      "河",
+      "黄河",
+      "银河",
+      "河汉"
+    ],
+    "description": "宏阔地理与宇宙想象的交汇。"
+  },
+  {
+    "image_id": "IMG007",
+    "image_name": "海",
+    "category": "自然",
+    "aliases": [
+      "海",
+      "沧海",
+      "大海",
+      "海内"
+    ],
+    "description": "辽阔、壮志与未知世界的象征。"
+  },
+  {
+    "image_id": "IMG008",
+    "image_name": "云",
+    "category": "自然",
+    "aliases": [
+      "云",
+      "白云",
+      "孤云",
+      "浮云",
+      "青云"
+    ],
+    "description": "自由、飘零与仕途理想的多义意象。"
+  },
+  {
+    "image_id": "IMG009",
+    "image_name": "风",
+    "category": "自然",
+    "aliases": [
+      "风",
+      "秋风",
+      "春风",
+      "清风",
+      "西风",
+      "朔风"
+    ],
+    "description": "季节、情绪与命运变化的外部触媒。"
+  },
+  {
+    "image_id": "IMG010",
+    "image_name": "雨",
+    "category": "自然",
+    "aliases": [
+      "雨",
+      "春雨",
+      "秋雨",
+      "风雨",
+      "细雨"
+    ],
+    "description": "润泽、愁绪与羁旅氛围的营造者。"
+  },
+  {
+    "image_id": "IMG011",
+    "image_name": "雪",
+    "category": "自然",
+    "aliases": [
+      "雪",
+      "白雪",
+      "飞雪",
+      "暮雪"
+    ],
+    "description": "高洁、苦寒与边塞空间的典型意象。"
+  },
+  {
+    "image_id": "IMG012",
+    "image_name": "霜",
+    "category": "自然",
+    "aliases": [
+      "霜",
+      "秋霜",
+      "清霜",
+      "寒霜"
+    ],
+    "description": "肃杀、衰老与孤寂心境的视觉化表达。"
+  },
+  {
+    "image_id": "IMG013",
+    "image_name": "露",
+    "category": "自然",
+    "aliases": [
+      "露",
+      "白露",
+      "寒露",
+      "玉露"
+    ],
+    "description": "短暂、清冷与生命易逝的象征。"
+  },
+  {
+    "image_id": "IMG014",
+    "image_name": "烟",
+    "category": "自然",
+    "aliases": [
+      "烟",
+      "烟波",
+      "暮烟",
+      "寒烟",
+      "云烟"
+    ],
+    "description": "朦胧、距离与历史感的空间媒介。"
+  },
+  {
+    "image_id": "IMG015",
+    "image_name": "霞",
+    "category": "自然",
+    "aliases": [
+      "霞",
+      "彩霞",
+      "晚霞",
+      "朝霞"
+    ],
+    "description": "绚烂、瞬时与仙境想象。"
+  },
+  {
+    "image_id": "IMG016",
+    "image_name": "天",
+    "category": "自然",
+    "aliases": [
+      "天",
+      "长天",
+      "青天",
+      "碧天",
+      "天涯"
+    ],
+    "description": "广阔宇宙、命运与远方的代称。"
+  },
+  {
+    "image_id": "IMG017",
+    "image_name": "地",
+    "category": "自然",
+    "aliases": [
+      "地",
+      "大地",
+      "天地"
+    ],
+    "description": "承载、苍茫与人事兴衰的背景。"
+  },
+  {
+    "image_id": "IMG018",
+    "image_name": "春",
+    "category": "自然",
+    "aliases": [
+      "春",
+      "春天",
+      "春日",
+      "新春",
+      "残春"
+    ],
+    "description": "生机、欢愉与青春易逝的双重意象。"
+  },
+  {
+    "image_id": "IMG019",
+    "image_name": "夏",
+    "category": "自然",
+    "aliases": [
+      "夏",
+      "夏日",
+      "夏天"
+    ],
+    "description": "繁盛、炎热与幽居感受。"
+  },
+  {
+    "image_id": "IMG020",
+    "image_name": "秋",
+    "category": "自然",
+    "aliases": [
+      "秋",
+      "秋天",
+      "清秋",
+      "高秋",
+      "悲秋"
+    ],
+    "description": "萧瑟、怀人与生命感伤的高频季节。"
+  },
+  {
+    "image_id": "IMG021",
+    "image_name": "冬",
+    "category": "自然",
+    "aliases": [
+      "冬",
+      "冬日",
+      "冬天"
+    ],
+    "description": "沉寂、坚忍与岁寒品格。"
+  },
+  {
+    "image_id": "IMG022",
+    "image_name": "花",
+    "category": "自然",
+    "aliases": [
+      "花",
+      "落花",
+      "花开",
+      "繁花",
+      "春花"
+    ],
+    "description": "美好、爱情与盛衰无常的核心意象。"
+  },
+  {
+    "image_id": "IMG023",
+    "image_name": "草",
+    "category": "自然",
+    "aliases": [
+      "草",
+      "芳草",
+      "青草",
+      "衰草"
+    ],
+    "description": "离情、生命延展与荒凉环境的标记。"
+  },
+  {
+    "image_id": "IMG024",
+    "image_name": "树",
+    "category": "自然",
+    "aliases": [
+      "树",
+      "老树",
+      "古树",
+      "树木"
+    ],
+    "description": "时间沉积、乡愁与孤寂空间。"
+  },
+  {
+    "image_id": "IMG025",
+    "image_name": "木",
+    "category": "自然",
+    "aliases": [
+      "木",
+      "草木",
+      "乔木",
+      "落木"
+    ],
+    "description": "自然荣枯与秋天萧瑟的象征。"
+  },
+  {
+    "image_id": "IMG026",
+    "image_name": "林",
+    "category": "自然",
+    "aliases": [
+      "林",
+      "山林",
+      "枫林",
+      "松林"
+    ],
+    "description": "隐逸、幽深与自然归宿。"
+  },
+  {
+    "image_id": "IMG027",
+    "image_name": "叶",
+    "category": "自然",
+    "aliases": [
+      "叶",
+      "落叶",
+      "红叶",
+      "绿叶"
+    ],
+    "description": "季节更替、漂泊与思念的轻巧载体。"
+  },
+  {
+    "image_id": "IMG028",
+    "image_name": "星",
+    "category": "自然",
+    "aliases": [
+      "星",
+      "星辰",
+      "星河",
+      "疏星"
+    ],
+    "description": "夜空、永恒与遥远愿望。"
+  },
+  {
+    "image_id": "IMG029",
+    "image_name": "夜",
+    "category": "自然",
+    "aliases": [
+      "夜",
+      "月夜",
+      "寒夜",
+      "长夜",
+      "秋夜"
+    ],
+    "description": "静思、孤独与情绪展开的典型时间。"
+  },
+  {
+    "image_id": "IMG030",
+    "image_name": "暮",
+    "category": "自然",
+    "aliases": [
+      "暮",
+      "日暮",
+      "暮色",
+      "薄暮"
+    ],
+    "description": "归家、迟暮与苍茫心境的临界时刻。"
+  },
+  {
+    "image_id": "IMG031",
+    "image_name": "愁",
+    "category": "情感",
+    "aliases": [
+      "愁",
+      "忧愁",
+      "乡愁",
+      "离愁",
+      "客愁",
+      "春愁"
+    ],
+    "description": "古典诗词中最普遍的复合情绪。"
+  },
+  {
+    "image_id": "IMG032",
+    "image_name": "恨",
+    "category": "情感",
+    "aliases": [
+      "恨",
+      "遗恨",
+      "怨恨",
+      "怅恨"
+    ],
+    "description": "未竟、失落与历史兴亡的情绪出口。"
+  },
+  {
+    "image_id": "IMG033",
+    "image_name": "悲",
+    "category": "情感",
+    "aliases": [
+      "悲",
+      "悲伤",
+      "悲秋",
+      "可悲"
+    ],
+    "description": "生命感伤与身世之叹。"
+  },
+  {
+    "image_id": "IMG034",
+    "image_name": "喜",
+    "category": "情感",
+    "aliases": [
+      "喜",
+      "欢喜",
+      "欣喜"
+    ],
+    "description": "相逢、自然赏会与人生快意。"
+  },
+  {
+    "image_id": "IMG035",
+    "image_name": "思",
+    "category": "情感",
+    "aliases": [
+      "思",
+      "相思",
+      "秋思",
+      "归思",
+      "客思"
+    ],
+    "description": "思念、回忆与心理悬置。"
+  },
+  {
+    "image_id": "IMG036",
+    "image_name": "忆",
+    "category": "情感",
+    "aliases": [
+      "忆",
+      "回忆",
+      "追忆",
+      "忆昔"
+    ],
+    "description": "回望过去与今昔对照。"
+  },
+  {
+    "image_id": "IMG037",
+    "image_name": "梦",
+    "category": "情感",
+    "aliases": [
+      "梦",
+      "归梦",
+      "残梦",
+      "幽梦",
+      "梦中"
+    ],
+    "description": "潜意识、愿望与现实越界。"
+  },
+  {
+    "image_id": "IMG038",
+    "image_name": "泪",
+    "category": "情感",
+    "aliases": [
+      "泪",
+      "泪痕",
+      "清泪",
+      "垂泪"
+    ],
+    "description": "离别、相思与悲慨的具身表达。"
+  },
+  {
+    "image_id": "IMG039",
+    "image_name": "笑",
+    "category": "情感",
+    "aliases": [
+      "笑",
+      "一笑",
+      "笑谈",
+      "欢笑"
+    ],
+    "description": "旷达、相遇与反衬愁情。"
+  },
+  {
+    "image_id": "IMG040",
+    "image_name": "情",
+    "category": "情感",
+    "aliases": [
+      "情",
+      "多情",
+      "无情",
+      "深情"
+    ],
+    "description": "人际关系与生命感受的核心词。"
+  },
+  {
+    "image_id": "IMG041",
+    "image_name": "心",
+    "category": "情感",
+    "aliases": [
+      "心",
+      "归心",
+      "愁心",
+      "孤心"
+    ],
+    "description": "内在精神与情感方向的容器。"
+  },
+  {
+    "image_id": "IMG042",
+    "image_name": "魂",
+    "category": "情感",
+    "aliases": [
+      "魂",
+      "梦魂",
+      "销魂",
+      "魂魄"
+    ],
+    "description": "思念至极与超现实想象。"
+  },
+  {
+    "image_id": "IMG043",
+    "image_name": "怨",
+    "category": "情感",
+    "aliases": [
+      "怨",
+      "幽怨",
+      "闺怨",
+      "怨情"
+    ],
+    "description": "被压抑的失落与关系失衡。"
+  },
+  {
+    "image_id": "IMG044",
+    "image_name": "孤",
+    "category": "情感",
+    "aliases": [
+      "孤",
+      "孤独",
+      "孤舟",
+      "孤灯",
+      "孤云"
+    ],
+    "description": "独处、卓异与无人理解的复合状态。"
+  },
+  {
+    "image_id": "IMG045",
+    "image_name": "寂",
+    "category": "情感",
+    "aliases": [
+      "寂",
+      "寂寞",
+      "寂静",
+      "寂寥"
+    ],
+    "description": "空无、静观与时间停滞。"
+  },
+  {
+    "image_id": "IMG046",
+    "image_name": "酒",
+    "category": "器物",
+    "aliases": [
+      "酒",
+      "美酒",
+      "清酒",
+      "浊酒",
+      "饮酒",
+      "酒杯"
+    ],
+    "description": "饯别、消愁与豪情的社交媒介。"
+  },
+  {
+    "image_id": "IMG047",
+    "image_name": "杯",
+    "category": "器物",
+    "aliases": [
+      "杯",
+      "金杯",
+      "玉杯",
+      "一杯",
+      "举杯"
+    ],
+    "description": "饮酒动作与情谊的计量单位。"
+  },
+  {
+    "image_id": "IMG048",
+    "image_name": "琴",
+    "category": "器物",
+    "aliases": [
+      "琴",
+      "古琴",
+      "瑶琴",
+      "琴声",
+      "鸣琴"
+    ],
+    "description": "知音、修身与幽独心境。"
+  },
+  {
+    "image_id": "IMG049",
+    "image_name": "剑",
+    "category": "器物",
+    "aliases": [
+      "剑",
+      "宝剑",
+      "长剑"
+    ],
+    "description": "侠气、壮志与功业想象。"
+  },
+  {
+    "image_id": "IMG050",
+    "image_name": "书",
+    "category": "器物",
+    "aliases": [
+      "书",
+      "家书",
+      "书信",
+      "诗书"
+    ],
+    "description": "远行通信、知识与抱负。"
+  },
+  {
+    "image_id": "IMG051",
+    "image_name": "舟",
+    "category": "器物",
+    "aliases": [
+      "舟",
+      "扁舟",
+      "孤舟",
+      "轻舟",
+      "归舟"
+    ],
+    "description": "漂泊、归乡与江湖自由的载体。"
+  },
+  {
+    "image_id": "IMG052",
+    "image_name": "船",
+    "category": "器物",
+    "aliases": [
+      "船",
+      "客船",
+      "渔船"
+    ],
+    "description": "水上旅行与离别的空间。"
+  },
+  {
+    "image_id": "IMG053",
+    "image_name": "楼",
+    "category": "器物",
+    "aliases": [
+      "楼",
+      "高楼",
+      "危楼",
+      "城楼",
+      "小楼"
+    ],
+    "description": "登临、远望与愁思的制高点。"
+  },
+  {
+    "image_id": "IMG054",
+    "image_name": "台",
+    "category": "器物",
+    "aliases": [
+      "台",
+      "楼台",
+      "高台",
+      "阳台"
+    ],
+    "description": "历史遗迹、宴游与怀古。"
+  },
+  {
+    "image_id": "IMG055",
+    "image_name": "阁",
+    "category": "器物",
+    "aliases": [
+      "阁",
+      "楼阁",
+      "画阁",
+      "高阁"
+    ],
+    "description": "建筑空间与闺阁情绪。"
+  },
+  {
+    "image_id": "IMG056",
+    "image_name": "窗",
+    "category": "器物",
+    "aliases": [
+      "窗",
+      "寒窗",
+      "西窗",
+      "轩窗"
+    ],
+    "description": "室内外情绪的边界与凝望位置。"
+  },
+  {
+    "image_id": "IMG057",
+    "image_name": "门",
+    "category": "器物",
+    "aliases": [
+      "门",
+      "柴门",
+      "关门",
+      "宫门"
+    ],
+    "description": "出入、等待与空间阻隔。"
+  },
+  {
+    "image_id": "IMG058",
+    "image_name": "帘",
+    "category": "器物",
+    "aliases": [
+      "帘",
+      "珠帘",
+      "卷帘"
+    ],
+    "description": "遮蔽、闺情与朦胧视觉。"
+  },
+  {
+    "image_id": "IMG059",
+    "image_name": "灯",
+    "category": "器物",
+    "aliases": [
+      "灯",
+      "孤灯",
+      "寒灯",
+      "青灯"
+    ],
+    "description": "夜读、守候与孤独光源。"
+  },
+  {
+    "image_id": "IMG060",
+    "image_name": "烛",
+    "category": "器物",
+    "aliases": [
+      "烛",
+      "红烛",
+      "残烛",
+      "银烛"
+    ],
+    "description": "时间燃烧、宴饮与离情。"
+  },
+  {
+    "image_id": "IMG061",
+    "image_name": "镜",
+    "category": "器物",
+    "aliases": [
+      "镜",
+      "明镜",
+      "铜镜"
+    ],
+    "description": "自照、容颜与时间焦虑。"
+  },
+  {
+    "image_id": "IMG062",
+    "image_name": "衣",
+    "category": "器物",
+    "aliases": [
+      "衣",
+      "征衣",
+      "寒衣",
+      "衣裳"
+    ],
+    "description": "身份、羁旅与家人牵挂。"
+  },
+  {
+    "image_id": "IMG063",
+    "image_name": "马",
+    "category": "器物",
+    "aliases": [
+      "马",
+      "战马",
+      "瘦马",
+      "归马"
+    ],
+    "description": "出行、战争与功名道路。"
+  },
+  {
+    "image_id": "IMG064",
+    "image_name": "笛",
+    "category": "器物",
+    "aliases": [
+      "笛",
+      "羌笛",
+      "横笛",
+      "笛声"
+    ],
+    "description": "边塞、思乡与听觉记忆。"
+  },
+  {
+    "image_id": "IMG065",
+    "image_name": "箫",
+    "category": "器物",
+    "aliases": [
+      "箫",
+      "洞箫",
+      "吹箫",
+      "箫声"
+    ],
+    "description": "幽远、离别与夜晚情绪。"
+  },
+  {
+    "image_id": "IMG066",
+    "image_name": "城",
+    "category": "地点",
+    "aliases": [
+      "城",
+      "孤城",
+      "边城",
+      "长安城"
+    ],
+    "description": "文明聚落、边塞防线与历史兴亡。"
+  },
+  {
+    "image_id": "IMG067",
+    "image_name": "关",
+    "category": "地点",
+    "aliases": [
+      "关",
+      "玉门关",
+      "阳关",
+      "关山",
+      "边关"
+    ],
+    "description": "阻隔、远征与家国边界。"
+  },
+  {
+    "image_id": "IMG068",
+    "image_name": "乡",
+    "category": "地点",
+    "aliases": [
+      "乡",
+      "故乡",
+      "家乡",
+      "他乡"
+    ],
+    "description": "身份归属与情感回望。"
+  },
+  {
+    "image_id": "IMG069",
+    "image_name": "园",
+    "category": "地点",
+    "aliases": [
+      "园",
+      "故园",
+      "田园",
+      "园林"
+    ],
+    "description": "理想生活、往昔与自然秩序。"
+  },
+  {
+    "image_id": "IMG070",
+    "image_name": "庭",
+    "category": "地点",
+    "aliases": [
+      "庭",
+      "庭院",
+      "空庭",
+      "中庭"
+    ],
+    "description": "家庭空间、独处与月光场景。"
+  },
+  {
+    "image_id": "IMG071",
+    "image_name": "院",
+    "category": "地点",
+    "aliases": [
+      "院",
+      "深院",
+      "小院",
+      "院落"
+    ],
+    "description": "封闭空间与深闺情绪。"
+  },
+  {
+    "image_id": "IMG072",
+    "image_name": "寺",
+    "category": "地点",
+    "aliases": [
+      "寺",
+      "古寺",
+      "山寺",
+      "佛寺"
+    ],
+    "description": "出世、清寂与山林宗教空间。"
+  },
+  {
+    "image_id": "IMG073",
+    "image_name": "桥",
+    "category": "地点",
+    "aliases": [
+      "桥",
+      "小桥",
+      "枫桥",
+      "灞桥"
+    ],
+    "description": "连接、送别与旅途节点。"
+  },
+  {
+    "image_id": "IMG074",
+    "image_name": "路",
+    "category": "地点",
+    "aliases": [
+      "路",
+      "归路",
+      "远路",
+      "山路"
+    ],
+    "description": "人生方向、漂泊与归乡。"
+  },
+  {
+    "image_id": "IMG075",
+    "image_name": "道",
+    "category": "地点",
+    "aliases": [
+      "道",
+      "古道",
+      "道路"
+    ],
+    "description": "历史、远行与时间沉积。"
+  },
+  {
+    "image_id": "IMG076",
+    "image_name": "洲",
+    "category": "地点",
+    "aliases": [
+      "洲",
+      "芳洲",
+      "沙洲",
+      "汀洲"
+    ],
+    "description": "水中小洲、栖居与离别场景。"
+  },
+  {
+    "image_id": "IMG077",
+    "image_name": "岸",
+    "category": "地点",
+    "aliases": [
+      "岸",
+      "江岸",
+      "河岸"
+    ],
+    "description": "水陆交界、等待与过渡。"
+  },
+  {
+    "image_id": "IMG078",
+    "image_name": "浦",
+    "category": "地点",
+    "aliases": [
+      "浦",
+      "南浦",
+      "江浦"
+    ],
+    "description": "水滨送别与离愁。"
+  },
+  {
+    "image_id": "IMG079",
+    "image_name": "塞",
+    "category": "地点",
+    "aliases": [
+      "塞",
+      "边塞",
+      "塞外",
+      "关塞"
+    ],
+    "description": "边地、战争与家国想象中的异域。"
+  },
+  {
+    "image_id": "IMG080",
+    "image_name": "宫",
+    "category": "地点",
+    "aliases": [
+      "宫",
+      "宫殿",
+      "故宫",
+      "深宫"
+    ],
+    "description": "权力、宫廷生活与历史废墟。"
+  },
+  {
+    "image_id": "IMG081",
+    "image_name": "鸟",
+    "category": "生物",
+    "aliases": [
+      "鸟",
+      "飞鸟",
+      "归鸟",
+      "宿鸟"
+    ],
+    "description": "自由、归来与自然声息。"
+  },
+  {
+    "image_id": "IMG082",
+    "image_name": "雁",
+    "category": "生物",
+    "aliases": [
+      "雁",
+      "鸿雁",
+      "征雁",
+      "归雁"
+    ],
+    "description": "书信、迁徙与思乡的经典信使。"
+  },
+  {
+    "image_id": "IMG083",
+    "image_name": "鹤",
+    "category": "生物",
+    "aliases": [
+      "鹤",
+      "白鹤",
+      "黄鹤",
+      "孤鹤"
+    ],
+    "description": "高洁、长寿与仙逸人格。"
+  },
+  {
+    "image_id": "IMG084",
+    "image_name": "鸦",
+    "category": "生物",
+    "aliases": [
+      "鸦",
+      "寒鸦",
+      "昏鸦",
+      "栖鸦"
+    ],
+    "description": "荒凉、黄昏与历史废墟氛围。"
+  },
+  {
+    "image_id": "IMG085",
+    "image_name": "猿",
+    "category": "生物",
+    "aliases": [
+      "猿",
+      "啼猿",
+      "猿声"
+    ],
+    "description": "山林幽深与旅人哀愁。"
+  },
+  {
+    "image_id": "IMG086",
+    "image_name": "蝉",
+    "category": "生物",
+    "aliases": [
+      "蝉",
+      "寒蝉",
+      "秋蝉",
+      "蝉鸣"
+    ],
+    "description": "高洁、秋意与生命短促。"
+  },
+  {
+    "image_id": "IMG087",
+    "image_name": "蝶",
+    "category": "生物",
+    "aliases": [
+      "蝶",
+      "蝴蝶",
+      "彩蝶"
+    ],
+    "description": "春梦、爱情与幻化想象。"
+  },
+  {
+    "image_id": "IMG088",
+    "image_name": "鱼",
+    "category": "生物",
+    "aliases": [
+      "鱼",
+      "游鱼"
+    ],
+    "description": "自由、水乡生活与隐逸趣味。"
+  },
+  {
+    "image_id": "IMG089",
+    "image_name": "龙",
+    "category": "生物",
+    "aliases": [
+      "龙",
+      "蛟龙",
+      "鱼龙"
+    ],
+    "description": "权力、神异与盛大的想象。"
+  },
+  {
+    "image_id": "IMG090",
+    "image_name": "柳",
+    "category": "生物",
+    "aliases": [
+      "柳",
+      "杨柳",
+      "垂柳",
+      "柳树"
+    ],
+    "description": "送别、柔美与挽留之意。"
+  },
+  {
+    "image_id": "IMG091",
+    "image_name": "松",
+    "category": "生物",
+    "aliases": [
+      "松",
+      "青松",
+      "松树",
+      "松风"
+    ],
+    "description": "坚贞、岁寒与高士品格。"
+  },
+  {
+    "image_id": "IMG092",
+    "image_name": "梅",
+    "category": "生物",
+    "aliases": [
+      "梅",
+      "梅花",
+      "寒梅"
+    ],
+    "description": "清高、坚韧与早春消息。"
+  },
+  {
+    "image_id": "IMG093",
+    "image_name": "竹",
+    "category": "草木",
+    "aliases": [
+      "竹",
+      "修竹",
+      "翠竹",
+      "竹林"
+    ],
+    "description": "节操、清雅与隐逸生活。"
+  },
+  {
+    "image_id": "IMG094",
+    "image_name": "桃",
+    "category": "草木",
+    "aliases": [
+      "桃",
+      "桃花",
+      "桃源"
+    ],
+    "description": "春色、爱情与理想世界。"
+  },
+  {
+    "image_id": "IMG095",
+    "image_name": "菊",
+    "category": "草木",
+    "aliases": [
+      "菊",
+      "菊花",
+      "秋菊",
+      "黄菊"
+    ],
+    "description": "隐逸、秋节与高洁人格。"
+  },
+  {
+    "image_id": "IMG096",
+    "image_name": "兰",
+    "category": "草木",
+    "aliases": [
+      "兰",
+      "幽兰",
+      "兰花"
+    ],
+    "description": "君子品格、幽香与知音。"
+  },
+  {
+    "image_id": "IMG097",
+    "image_name": "荷",
+    "category": "草木",
+    "aliases": [
+      "荷",
+      "荷花"
+    ],
+    "description": "清丽、夏景与出淤泥而不染。"
+  },
+  {
+    "image_id": "IMG098",
+    "image_name": "莲",
+    "category": "草木",
+    "aliases": [
+      "莲",
+      "莲花",
+      "采莲"
+    ],
+    "description": "爱情、清净与江南水乡。"
+  },
+  {
+    "image_id": "IMG099",
+    "image_name": "枫",
+    "category": "草木",
+    "aliases": [
+      "枫",
+      "枫叶",
+      "枫林",
+      "青枫"
+    ],
+    "description": "秋色、离愁与旅人视觉记忆。"
+  },
+  {
+    "image_id": "IMG100",
+    "image_name": "苔",
+    "category": "草木",
+    "aliases": [
+      "苔",
+      "青苔",
+      "苔痕",
+      "苍苔"
+    ],
+    "description": "幽静、荒废与时间痕迹。"
+  }
+]
