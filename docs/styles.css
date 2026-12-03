@@ -189,6 +189,7 @@ main { padding: 4px 0 54px; }
 .chart-460 { height: 460px; }
 .chart-500 { height: 500px; }
 .chart-540 { height: 540px; }
+.chart-560 { height: 560px; }
 .chart-680 { height: 680px; }
 .note {
   margin: 5px 0 18px;
@@ -210,6 +211,7 @@ main { padding: 4px 0 54px; }
   overflow: hidden;
 }
 .word-cloud span { display: inline-block; line-height: 1; white-space: nowrap; }
+.word-cloud.compact { min-height: 430px; max-height: 430px; padding-top: 0; }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: .82rem; }
 th, td { padding: 9px 10px; border-bottom: 1px solid rgba(31, 29, 26, .1); text-align: left; vertical-align: top; }

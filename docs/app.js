@@ -22,6 +22,8 @@ const state = {
   networkLimit: 38,
   networkWeight: 2,
   trendImages: [],
+  wordTopN: 20,
+  wordMode: "count",
   overviewAuthor: null,
   selectedPoemId: null,
   searchQuery: "",
@@ -118,7 +120,7 @@ function populateFilters() {
     document.getElementById(id).addEventListener("change", (event) => {
       state.filters[id.replace("filter", "").toLowerCase()] = event.target.value;
       state.overviewAuthor = null;
-      if (state.page !== "ai") renderPage();
+      renderPage();
     });
   });
   document.getElementById("filterDynasty").addEventListener("change", () => {});
@@ -601,9 +603,22 @@ function initAiControls() {
     select.insertAdjacentHTML("beforeend", `<option value="${escapeHtml(poet.author)}">${escapeHtml(poet.author)}</option>`);
   });
   select.addEventListener("change", renderAi);
+  document.getElementById("wordTopN").addEventListener("input", (event) => {
+    state.wordTopN = Number(event.target.value);
+    document.getElementById("wordTopNValue").textContent = state.wordTopN;
+    renderWordFrequency();
+  });
+  document.querySelectorAll("#wordMode button").forEach((button) => {
+    button.addEventListener("click", () => {
+      state.wordMode = button.dataset.mode;
+      document.querySelectorAll("#wordMode button").forEach((item) => item.classList.toggle("active", item === button));
+      renderWordFrequency();
+    });
+  });
 }
 
 function renderAi() {
+  renderWordFrequency();
   renderMetricStrip("aiMetrics", [
     [fmt(DATA.poets.length), "聚类诗人"],
     [fmt(DATA.clusters.length), "风格聚类"],
@@ -672,8 +687,66 @@ function renderAi() {
     <div class="detail-section"><h4>字符 TF-IDF 特征</h4><div>${detail.keywords.map((name) => `<span class="image-chip">${escapeHtml(name)}</span>`).join("")}</div></div>`;
 }
 
-function initSearch() {
-  document.getElementById("searchInput").addEventListener("input", (event) => {
+function renderWordCloudElement(elementId, items) {
+  const target = document.getElementById(elementId);
+  if (!target) return;
+  const palette = [CINNABAR, MOSS, GOLD, BLUE, INK_SOFT, "#7d4337", "#4f6652"];
+  const maximum = Math.max(...items.map((item) => item.count), 1);
+  target.innerHTML = items.map((item, index) => {
+    const ratio = Math.sqrt(item.count / maximum);
+    const size = Math.max(13, Math.min(68, 12 + ratio * 56));
+    const color = palette[index % palette.length];
+    const rotate = index % 10 === 0 ? -4 : index % 13 === 0 ? 3 : 0;
+    return `<span style="font-size:${size}px;color:${color};transform:rotate(${rotate}deg);opacity:${0.66 + (index % 4) * 0.09}" title="${escapeHtml(item.name)}：${item.count} 次">${escapeHtml(item.name)}</span>`;
+  }).join("");
+}
+
+function renderWordFrequency() {
+  const poems = filteredPoems();
+  const counts = new Map();
+  for (const poem of poems) {
+    for (const word of poem.words || []) {
+      const current = counts.get(word.name) || { name: word.name, count: 0, poems: 0 };
+      current.count += word.count;
+      current.poems += 1;
+      counts.set(word.name, current);
+    }
+  }
+  let rows = [...counts.values()];
+  if (!rows.length) {
+    document.getElementById("wordFrequencyChart").innerHTML = "";
+    document.getElementById("wordFrequencyCloud").innerHTML = `<p class="note">当前筛选范围没有可统计的词频。</p>`;
+    document.getElementById("wordFrequencyTable").innerHTML = "";
+    return;
+  }
+  const totalChars = poems.reduce((sum, poem) => sum + poem.char_count, 0) || 1;
+  rows = rows.map((item) => ({
+    ...item,
+    value: state.wordMode === "per1000" ? (item.count / totalChars) * 1000 : item.count,
+  }));
+  rows.sort((a, b) => b.value - a.value || b.poems - a.poems);
+  const top = rows.slice(0, state.wordTopN);
+  const xTitle = state.wordMode === "per1000" ? "每千字出现次数" : "出现次数";
+  drawChart("wordFrequencyChart", [{
+    type: "bar",
+    orientation: "h",
+    x: [...top].reverse().map((item) => item.value),
+    y: [...top].reverse().map((item) => item.name),
+    marker: { color: "rgba(100,112,92,.82)", line: { color: MOSS, width: 0.4 } },
+    customdata: [...top].reverse().map((item) => [item.count, item.poems]),
+    hovertemplate: `%{y}<br>%{x:.2f} ${xTitle}<br>总次数 %{customdata[0]}<br>覆盖 %{customdata[1]} 首<extra></extra>`,
+  }], baseLayout(`高频词 Top ${state.wordTopN}`, {
+    showlegend: false,
+    xaxis: { title: xTitle, gridcolor: "rgba(31,29,26,.07)" },
+    margin: { l: 78, r: 24, t: 50, b: 55 },
+  }));
+  renderWordCloudElement("wordFrequencyCloud", top.slice(0, 30));
+  document.getElementById("wordFrequencyTable").innerHTML = `
+    <table><thead><tr><th>排名</th><th>词语</th><th>出现次数</th><th>覆盖作品</th><th>统计值</th></tr></thead>
+    <tbody>${top.map((item, index) => `<tr><td>${index + 1}</td><td>${escapeHtml(item.name)}</td><td>${item.count}</td><td>${item.poems}</td><td>${item.value.toFixed(2)}</td></tr>`).join("")}</tbody></table>`;
+}
+
+function initSearch() {  document.getElementById("searchInput").addEventListener("input", (event) => {
     state.searchQuery = event.target.value.trim();
     state.selectedPoemId = null;
     renderSearch();

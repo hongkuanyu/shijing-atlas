@@ -41,6 +41,8 @@ from modules.config import (
     PAPER,
     PERIOD_ORDER,
     POEM_IMAGE_CSV,
+    POEM_WORD_FREQUENCY_CSV,
+    WORD_FREQUENCY_CSV,
     POEMS_CSV,
     POET_FEATURES_CSV,
     POET_IMAGE_MATRIX_CSV,
@@ -59,6 +61,8 @@ def load_data() -> dict[str, pd.DataFrame]:
         POEMS_CSV,
         IMAGES_CSV,
         POEM_IMAGE_CSV,
+        POEM_WORD_FREQUENCY_CSV,
+        WORD_FREQUENCY_CSV,
         POET_FEATURES_CSV,
         POET_SIMILARITY_CSV,
         CLUSTER_SUMMARY_CSV,
@@ -74,6 +78,8 @@ def load_data() -> dict[str, pd.DataFrame]:
         "poems": pd.read_csv(POEMS_CSV, encoding="utf-8-sig"),
         "images": pd.read_csv(IMAGES_CSV, encoding="utf-8-sig"),
         "poem_image": pd.read_csv(POEM_IMAGE_CSV, encoding="utf-8-sig"),
+        "poem_word": pd.read_csv(POEM_WORD_FREQUENCY_CSV, encoding="utf-8-sig"),
+        "word_frequency": pd.read_csv(WORD_FREQUENCY_CSV, encoding="utf-8-sig"),
         "poet_features": pd.read_csv(POET_FEATURES_CSV, encoding="utf-8-sig"),
         "poet_similarity": pd.read_csv(POET_SIMILARITY_CSV, encoding="utf-8-sig", index_col=0),
         "cluster_summary": pd.read_csv(CLUSTER_SUMMARY_CSV, encoding="utf-8-sig"),
@@ -753,7 +759,7 @@ def _image_network(
     st.plotly_chart(heat_fig, use_container_width=True, config=PLOT_CONFIG)
 
 
-def _ai_analysis(data: dict[str, pd.DataFrame]) -> None:
+def _ai_analysis(data: dict[str, pd.DataFrame], filtered: pd.DataFrame) -> None:
     features = data["poet_features"].copy()
     clusters = data["cluster_summary"].copy()
     _metric_strip(
@@ -796,6 +802,61 @@ def _ai_analysis(data: dict[str, pd.DataFrame]) -> None:
     )
     st.markdown(f'<div class="poet-card-grid">{cards}</div>', unsafe_allow_html=True)
 
+    _section("词频统计", "WORD FREQUENCY")
+    word_controls = st.columns([2, 1])
+    top_word_count = word_controls[0].slider("显示词数", 10, 30, 20, key="word_top_n")
+    word_measure = word_controls[1].radio("统计口径", ["出现次数", "每千字频次"], horizontal=True, key="word_measure")
+    filtered_ids = set(filtered["poem_id"])
+    poem_word = data["poem_word"][data["poem_word"]["poem_id"].isin(filtered_ids)].copy()
+    if poem_word.empty:
+        st.info("当前筛选范围内没有可统计的词频。")
+    else:
+        word_stats = (
+            poem_word.groupby("word", observed=True)
+            .agg(出现次数=("count", "sum"), 覆盖作品=("poem_id", "nunique"))
+            .reset_index()
+        )
+        if word_measure == "每千字频次":
+            total_chars = max(float(filtered["char_count"].sum()), 1.0)
+            word_stats["频次"] = word_stats["出现次数"] / total_chars * 1000
+            value_column = "频次"
+            x_title = "每千字出现次数"
+        else:
+            word_stats["频次"] = word_stats["出现次数"].astype(float)
+            value_column = "频次"
+            x_title = "出现次数"
+        word_stats = word_stats.sort_values(["频次", "覆盖作品"], ascending=False).head(top_word_count)
+
+        left_word, right_word = st.columns([1.45, 1])
+        with left_word:
+            plot_stats = word_stats.sort_values(value_column)
+            words_fig = go.Figure(
+                go.Bar(
+                    x=plot_stats["频次"],
+                    y=plot_stats["word"],
+                    orientation="h",
+                    marker={"color": "rgba(100,112,92,.8)", "line": {"color": MOSS, "width": 0.4}},
+                    customdata=plot_stats[["出现次数", "覆盖作品"]].values,
+                    hovertemplate="%{y}<br>%{x:.2f} " + x_title + "<br>总次数 %{customdata[0]}<br>覆盖 %{customdata[1]} 首<extra></extra>",
+                )
+            )
+            words_fig.update_layout(title=f"高频词 Top {top_word_count}", xaxis_title=x_title)
+            _plot_layout(words_fig, 590, False)
+            st.plotly_chart(words_fig, use_container_width=True, config=PLOT_CONFIG)
+        with right_word:
+            frequencies = word_stats.set_index("word")["出现次数"].astype(int).to_dict()
+            cloud_bytes = _wordcloud_bytes(frequencies)
+            if cloud_bytes:
+                st.image(cloud_bytes, use_container_width=True)
+            st.dataframe(
+                word_stats[["word", "出现次数", "覆盖作品", "频次"]].rename(
+                    columns={"word": "词语", "频次": "统计值"}
+                ).round(2),
+                use_container_width=True,
+                hide_index=True,
+                height=490,
+            )
+        _note("词频由 jieba 分词并结合意象自定义词典统计；单字词仅保留预设核心意象，常见虚词已过滤。")
     left, right = st.columns([1, 1.35])
     with left:
         _section("相似诗人", "SIMILARITY")
@@ -997,7 +1058,7 @@ def render() -> None:
     elif page == "意象图谱":
         _image_network(data, filtered)
     elif page == "AI 风格分析":
-        _ai_analysis(data)
+        _ai_analysis(data, filtered)
     else:
         _search(data, filtered)
     st.markdown(
