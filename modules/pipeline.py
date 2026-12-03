@@ -9,6 +9,7 @@ from modules.collector import collect_poems
 from modules.config import IMAGE_DICT_JSON, POEMS_CSV, RAW_DIR
 from modules.image_extractor import extract_images, load_image_dictionary, write_jieba_dictionary
 from modules.preprocessor import preprocess
+from modules.word_frequency import build_word_frequency
 
 
 def build(force_collect: bool = False) -> dict:
@@ -23,8 +24,17 @@ def build(force_collect: bool = False) -> dict:
     dictionary = load_image_dictionary()
     images, poem_image = extract_images(poems, dictionary)
     write_jieba_dictionary(dictionary)
+    poem_word, word_frequency, poet_word_frequency = build_word_frequency(poems)
     result = run_analysis(poems, images, poem_image)
-    return {"poems": poems, "images": images, "poem_image": poem_image, **result}
+    return {
+        "poems": poems,
+        "images": images,
+        "poem_image": poem_image,
+        "poem_word": poem_word,
+        "word_frequency": word_frequency,
+        "poet_word_frequency": poet_word_frequency,
+        **result,
+    }
 
 
 def main() -> None:

@@ -39,3 +39,12 @@ def test_analysis_outputs() -> None:
     assert similarity.shape == (20, 20)
     assert len(network) > 50
     assert len(trends) > 100
+def test_word_frequency_outputs() -> None:
+    poem_word = pd.read_csv(DATA / "poem_word_frequency.csv", encoding="utf-8-sig")
+    overall = pd.read_csv(DATA / "word_frequency.csv", encoding="utf-8-sig")
+    poet_word = pd.read_csv(DATA / "poet_word_frequency.csv", encoding="utf-8-sig")
+    assert len(poem_word) > 5000
+    assert len(overall) > 1000
+    assert len(poet_word) > 1000
+    assert {"poem_id", "word", "count", "position"}.issubset(poem_word.columns)
+    assert {"rank", "word", "count", "poem_count", "coverage_rate"}.issubset(overall.columns)

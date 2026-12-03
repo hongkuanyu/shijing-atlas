@@ -25,6 +25,7 @@ from modules.config import (
     IMAGES_CSV,
     PERIOD_ORDER,
     POEM_IMAGE_CSV,
+    POEM_WORD_FREQUENCY_CSV,
     POEMS_CSV,
     POET_FEATURES_CSV,
     POET_SIMILARITY_CSV,
@@ -107,6 +108,7 @@ def main() -> None:
     poems = pd.read_csv(POEMS_CSV, encoding="utf-8-sig")
     images = pd.read_csv(IMAGES_CSV, encoding="utf-8-sig")
     poem_image = pd.read_csv(POEM_IMAGE_CSV, encoding="utf-8-sig")
+    poem_word = pd.read_csv(POEM_WORD_FREQUENCY_CSV, encoding="utf-8-sig")
     image_stats = pd.read_csv(IMAGE_STATS_CSV, encoding="utf-8-sig")
     poets = pd.read_csv(POET_FEATURES_CSV, encoding="utf-8-sig")
     similarity = pd.read_csv(POET_SIMILARITY_CSV, encoding="utf-8-sig", index_col=0)
@@ -118,6 +120,10 @@ def main() -> None:
     image_by_poem: dict[str, list[dict]] = {}
     for row in poem_image.sort_values(["poem_id", "count"], ascending=[True, False]).itertuples(index=False):
         image_by_poem.setdefault(str(row.poem_id), []).append({"name": str(row.image_name), "count": int(row.count)})
+
+    word_by_poem: dict[str, list[dict]] = {}
+    for row in poem_word.sort_values(["poem_id", "count"], ascending=[True, False]).itertuples(index=False):
+        word_by_poem.setdefault(str(row.poem_id), []).append({"name": str(row.word), "count": int(row.count)})
 
     poem_payload = []
     for row in poems.itertuples(index=False):
@@ -133,6 +139,7 @@ def main() -> None:
                 "theme": str(row.theme),
                 "tags": str(row.tags),
                 "images": image_by_poem.get(str(row.poem_id), []),
+                "words": word_by_poem.get(str(row.poem_id), []),
             }
         )
 
