@@ -1,4 +1,7 @@
 # 诗境图谱
+ 
+> 公网访问：<https://hongkuanyu.github.io/shijing-atlas/>  
+> GitHub 仓库：<https://github.com/hongkuanyu/shijing-atlas>
 
 > 中国古典诗词意象与诗人风格可视化平台  
 > Python + pandas + scikit-learn + NetworkX + Plotly + Streamlit
