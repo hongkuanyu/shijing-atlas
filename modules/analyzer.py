@@ -26,6 +26,7 @@ from modules.config import (
     IMAGES_CSV,
     PERIOD_ORDER,
     POEM_IMAGE_CSV,
+    PCA_VARIANCE_CSV,
     POEMS_CSV,
     POET_FEATURES_CSV,
     POET_IMAGE_MATRIX_CSV,
@@ -39,6 +40,33 @@ def _analysis_text(text: object) -> str:
     """去除标点与空白，只保留中英文和数字，避免标点进入文本特征。"""
     return ANALYSIS_CLEAN_RE.sub("", str(text))
 
+
+def _cluster_subtitle(member_images: list[str], cluster_terms: list[str]) -> str:
+    """根据簇内最高频意象组合生成可解释的语义副标题。"""
+    pair_map = {
+        frozenset(("山", "月")): "山水月夜与行旅感怀",
+        frozenset(("天", "日")): "天日光色与节候书写",
+        frozenset(("天", "书")): "书怀寄赠与远方意象",
+        frozenset(("江", "云")): "江云行旅与空间想象",
+        frozenset(("风", "花")): "风花时序与情感投射",
+        frozenset(("酒", "月")): "月酒抒怀与人生感喟",
+    }
+    lead_pair = frozenset(member_images[:2])
+    if lead_pair in pair_map:
+        return pair_map[lead_pair]
+    signals = set(member_images) | set(cluster_terms)
+    rules = [
+        ({"关", "塞", "马", "雪", "将军", "征", "烽", "胡", "边"}, "边塞征戍与家国想象"),
+        ({"柳", "舟", "酒", "南浦", "送", "别", "浦", "帆"}, "送别行旅与离愁"),
+        ({"宫", "楼", "帘", "镜", "妆", "君王", "妃", "妾", "相思"}, "宫阁情思与人物书写"),
+        ({"愁", "恨", "泪", "梦", "孤", "心"}, "愁思追忆与内心抒情"),
+    ]
+    scored = [(len(signals & keywords), label) for keywords, label in rules]
+    score, label = max(scored, key=lambda item: item[0])
+    if score >= 2:
+        return label
+    lead = "、".join(member_images[:2]) if member_images else "综合"
+    return f"{lead}意象聚合"
 
 def _mean_author_vectors(matrix, poems: pd.DataFrame) -> tuple[list[str], np.ndarray]:
     authors = sorted(poems["author"].unique().tolist())
@@ -162,7 +190,14 @@ def run_analysis(
     cluster_count = min(max(2, n_clusters), max(2, len(authors) - 1))
     model = KMeans(n_clusters=cluster_count, random_state=RANDOM_STATE, n_init=20)
     clusters = model.fit_predict(author_vectors)
-    coords = PCA(n_components=2, random_state=RANDOM_STATE).fit_transform(author_vectors)
+    pca_model = PCA(n_components=2, random_state=RANDOM_STATE)
+    coords = pca_model.fit_transform(author_vectors)
+    pca_variance = pd.DataFrame(
+        {
+            "component": [1, 2],
+            "explained_variance_ratio": pca_model.explained_variance_ratio_.astype(float),
+        }
+    )
 
     similarity = linear_kernel(author_vectors)
     similarity_frame = pd.DataFrame(similarity, index=authors, columns=authors).round(4)
@@ -218,11 +253,13 @@ def run_analysis(
             .index.tolist()
         )
         label = _cluster_label(member_images, cluster_id)
+        subtitle = _cluster_subtitle(member_images, cluster_terms)
         cluster_labels[cluster_id] = label
         cluster_rows.append(
             {
                 "cluster_id": cluster_id,
                 "cluster_label": label,
+                "cluster_subtitle": subtitle,
                 "poet_count": len(members),
                 "poets": " / ".join(members),
                 "top_images": " / ".join(member_images),
@@ -230,6 +267,8 @@ def run_analysis(
             }
         )
     features_frame["cluster_label"] = features_frame["cluster_id"].map(cluster_labels)
+    subtitle_map = {int(row["cluster_id"]): row["cluster_subtitle"] for row in cluster_rows}
+    features_frame["cluster_subtitle"] = features_frame["cluster_id"].map(subtitle_map)
     cluster_summary = pd.DataFrame(cluster_rows)
 
     image_stats = build_image_stats(poems, images, poem_image)
@@ -245,6 +284,7 @@ def run_analysis(
     )
 
     CLEAN_DIR.mkdir(parents=True, exist_ok=True)
+    pca_variance.to_csv(PCA_VARIANCE_CSV, index=False, encoding="utf-8-sig")
     features_frame.to_csv(POET_FEATURES_CSV, index=False, encoding="utf-8-sig")
     similarity_frame.to_csv(POET_SIMILARITY_CSV, encoding="utf-8-sig")
     cluster_summary.to_csv(CLUSTER_SUMMARY_CSV, index=False, encoding="utf-8-sig")
@@ -261,6 +301,7 @@ def run_analysis(
         "cooccurrence": cooccurrence,
         "image_trends": trends,
         "poet_image_matrix": poet_image_matrix,
+        "pca_variance": pca_variance,
     }
 
 

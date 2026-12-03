@@ -26,6 +26,7 @@ from modules.config import (
     PERIOD_ORDER,
     POEM_IMAGE_CSV,
     POEM_WORD_FREQUENCY_CSV,
+    PCA_VARIANCE_CSV,
     POEMS_CSV,
     POET_FEATURES_CSV,
     POET_SIMILARITY_CSV,
@@ -115,6 +116,7 @@ def main() -> None:
     clusters = pd.read_csv(CLUSTER_SUMMARY_CSV, encoding="utf-8-sig")
     cooccurrence = pd.read_csv(IMAGE_COOCCURRENCE_CSV, encoding="utf-8-sig")
     trends = pd.read_csv(IMAGE_TRENDS_CSV, encoding="utf-8-sig")
+    pca_variance = pd.read_csv(PCA_VARIANCE_CSV, encoding="utf-8-sig")
     aliases = _read_image_aliases()
 
     image_by_poem: dict[str, list[dict]] = {}
@@ -170,6 +172,7 @@ def main() -> None:
                 "avg_length": float(row.avg_length),
                 "cluster_id": int(row.cluster_id),
                 "cluster_label": str(row.cluster_label),
+                "cluster_subtitle": str(row.cluster_subtitle),
                 "keywords": [part.strip() for part in str(row.keywords).split("/") if part.strip()],
                 "similar_poets": str(row.similar_poets),
                 "pca_x": float(row.pca_x),
@@ -197,6 +200,7 @@ def main() -> None:
         "images": image_payload,
         "poets": poet_payload,
         "clusters": clusters.fillna("").to_dict(orient="records"),
+        "pca_variance": pca_variance.to_dict(orient="records"),
         "similarity": {
             "authors": similarity.columns.tolist(),
             "matrix": similarity.round(4).values.tolist(),

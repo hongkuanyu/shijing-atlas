@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import ast
+from collections import Counter
+from itertools import combinations
 import html
 import io
 import os
@@ -20,6 +22,14 @@ import plotly.graph_objects as go
 import streamlit as st
 from wordcloud import WordCloud
 
+from modules.analysis_utils import (
+    build_filtered_network,
+    build_filtered_trends,
+    common_poem_features,
+    filter_poems,
+    image_related_poems,
+    poet_image_cosine,
+)
 from modules.analyzer import recommend_poems
 from modules.config import (
     BLUE,
@@ -39,6 +49,7 @@ from modules.config import (
     INK_SOFT,
     MOSS,
     PAPER,
+    PCA_VARIANCE_CSV,
     PERIOD_ORDER,
     POEM_IMAGE_CSV,
     POEM_WORD_FREQUENCY_CSV,
@@ -55,6 +66,56 @@ PAGES = ["数据总览", "诗人对比", "意象图谱", "AI 风格分析", "诗
 PLOT_CONFIG = {"displayModeBar": False, "responsive": True}
 
 
+FILTER_DEFAULTS = {"f_dynasty": "全部", "f_period": "全部", "f_author": "全部", "f_theme": "全部"}
+
+
+def _reset_filter_state() -> None:
+    """清空全部顶部筛选器状态。"""
+    for key, value in FILTER_DEFAULTS.items():
+        st.session_state[key] = value
+    st.session_state["overview_author"] = None
+
+
+def _clear_search_state() -> None:
+    """清空搜索词并恢复默认结果数量。"""
+    st.session_state["search_query"] = ""
+    st.session_state["search_limit"] = 30
+
+
+def _reset_search_limit() -> None:
+    """搜索词变化时恢复默认 30 条结果。"""
+    st.session_state["search_limit"] = 30
+
+
+def _reset_all_callback() -> None:
+    """顶部“清除全部筛选”按钮的回调。"""
+    _reset_filter_state()
+    _clear_search_state()
+
+
+def _empty_state(message: str) -> None:
+    """统一显示空状态或样本不足提示。"""
+    st.markdown(f'<div class="empty-state">{html.escape(message)}</div>', unsafe_allow_html=True)
+
+
+def _download_csv(frame: pd.DataFrame, label: str, filename: str, key: str) -> None:
+    """输出 UTF-8 BOM CSV，兼容 Excel 中文打开。"""
+    st.download_button(
+        label,
+        data=frame.to_csv(index=False).encode("utf-8-sig"),
+        file_name=filename,
+        mime="text/csv",
+        key=key,
+    )
+
+
+def _filter_chips(values: dict[str, str]) -> str:
+    """生成当前筛选状态标签。"""
+    active = [f"{label}：{value}" for label, value in values.items() if value != "全部"]
+    if not active:
+        return '<span class="filter-chip">当前筛选：全部作品</span>'
+    return "".join(f'<span class="filter-chip">{html.escape(item)}</span>' for item in active)
+
 @st.cache_data(show_spinner=False, ttl=120)
 def load_data() -> dict[str, pd.DataFrame]:
     required = [
@@ -70,6 +131,7 @@ def load_data() -> dict[str, pd.DataFrame]:
         IMAGE_COOCCURRENCE_CSV,
         IMAGE_TRENDS_CSV,
         POET_IMAGE_MATRIX_CSV,
+        PCA_VARIANCE_CSV,
     ]
     missing = [path for path in required if not path.exists()]
     if missing:
@@ -87,6 +149,7 @@ def load_data() -> dict[str, pd.DataFrame]:
         "cooccurrence": pd.read_csv(IMAGE_COOCCURRENCE_CSV, encoding="utf-8-sig"),
         "image_trends": pd.read_csv(IMAGE_TRENDS_CSV, encoding="utf-8-sig"),
         "poet_image_matrix": pd.read_csv(POET_IMAGE_MATRIX_CSV, encoding="utf-8-sig", index_col=0),
+        "pca_variance": pd.read_csv(PCA_VARIANCE_CSV, encoding="utf-8-sig"),
     }
 
 
@@ -194,7 +257,7 @@ def _css() -> str:
     .section-heading .cn { font-size: 1.15rem; font-weight: 600; }
     .section-heading .en { color: var(--ink-soft); font-size: .73rem; letter-spacing: .08em; }
     .note {
-      color: var(--ink-soft); font-size: .82rem; line-height: 1.75;
+      color: #5f574d; font-size: .88rem; line-height: 1.8;
       padding: .55rem .8rem; border-left: 2px solid var(--gold); background: rgba(178,139,80,.07);
     }
     .poet-card-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .7rem; margin: .55rem 0 1rem; }
@@ -214,7 +277,7 @@ def _css() -> str:
       border: 1px solid rgba(158,52,40,.28); color: var(--cinnabar);
       background: rgba(158,52,40,.05); font-size: .78rem;
     }
-    .tiny { color: var(--ink-soft); font-size: .75rem; line-height: 1.7; }
+    .tiny { color: #5f574d; font-size: .82rem; line-height: 1.75; }
     div[data-testid="stDataFrame"] { border: 1px solid rgba(31,29,26,.13); }
     .stButton button, .stDownloadButton button {
       border-radius: 1px; border: 1px solid rgba(31,29,26,.35); background: transparent; color: var(--ink);
@@ -224,7 +287,18 @@ def _css() -> str:
       background: rgba(255,255,255,.28) !important; border-radius: 1px !important;
       border-color: rgba(31,29,26,.2) !important;
     }
-    @media (max-width: 760px) {
+    .filter-status { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .55rem 0 .85rem; }
+    .filter-chip { display: inline-block; padding: .24rem .55rem; border: 1px solid rgba(158,52,40,.3); color: var(--cinnabar); background: rgba(158,52,40,.05); font-size: .76rem; }
+    .filter-count { margin-left: auto; color: #5f574d; font-size: .78rem; }
+    .empty-state { margin: 1rem 0; padding: 1rem 1.15rem; border-left: 3px solid var(--gold); background: rgba(178,139,80,.08); color: #4f493f; line-height: 1.85; }
+    .insight-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; margin: .75rem 0 1rem; }
+    .insight-card { padding: .85rem .95rem; border-top: 2px solid var(--cinnabar); background: rgba(255,255,255,.3); min-height: 105px; }
+    .insight-card strong { display: block; margin-bottom: .3rem; font-size: .93rem; }
+    .insight-card span { color: #5f574d; font-size: .82rem; line-height: 1.7; }
+    .network-detail { padding: .85rem 1rem; margin: .5rem 0 .8rem; border: 1px solid rgba(31,29,26,.14); background: rgba(255,255,255,.3); }
+    .network-detail strong { color: var(--cinnabar); }
+    .metric-definition { margin-top: .55rem; color: #5f574d; font-size: .78rem; line-height: 1.8; }
+    @media (max-width: 980px) { .insight-grid { grid-template-columns: 1fr; } }    @media (max-width: 760px) {
       .hero { grid-template-columns: 62px 1fr; padding: 1rem; }
       .seal { width: 54px; height: 54px; font-size: 1.55rem; }
       .hero-verse { display: none; }
@@ -243,12 +317,12 @@ def _plot_layout(fig: go.Figure, height: int = 390, showlegend: bool = True) -> 
         height=height,
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font={"family": CHART_FONT, "color": INK, "size": 12},
+        font={"family": CHART_FONT, "color": INK, "size": 14},
         margin={"l": 20, "r": 20, "t": 48, "b": 28},
         showlegend=showlegend,
-        legend={"orientation": "h", "y": 1.08, "x": 0, "font": {"size": 11}, "bgcolor": "rgba(0,0,0,0)"},
+        legend={"orientation": "h", "y": 1.08, "x": 0, "font": {"size": 12}, "bgcolor": "rgba(0,0,0,0)"},
         hoverlabel={"bgcolor": "#fffaf0", "font": {"family": CHART_FONT, "color": INK}, "bordercolor": PAPER},
-        title={"font": {"size": 17, "family": CHART_FONT}, "x": 0.01, "xanchor": "left"},
+        title={"font": {"size": 19, "family": CHART_FONT}, "x": 0.01, "xanchor": "left"},
     )
     fig.update_xaxes(showgrid=True, gridcolor="rgba(31,29,26,.08)", zeroline=False, linecolor="rgba(31,29,26,.25)")
     fig.update_yaxes(showgrid=False, zeroline=False, linecolor="rgba(31,29,26,.25)")
@@ -293,24 +367,24 @@ def _hero() -> None:
 
 
 def _global_filters(data: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """渲染统一的全局筛选器，并返回筛选后的诗词表。"""
     poems = data["poems"]
     st.markdown('<div class="filter-rule"></div>', unsafe_allow_html=True)
-    columns = st.columns([1, 1.2, 1.2, 1.35])
+    columns = st.columns([1, 1.1, 1.1, 1.25, 0.95])
+    columns[4].button(
+        "清除全部筛选",
+        key="clear_all_filters",
+        use_container_width=True,
+        on_click=_reset_all_callback,
+    )
     dynasty = columns[0].selectbox("朝代", ["全部", *sorted(poems["dynasty"].dropna().unique())], key="f_dynasty")
     period = columns[1].selectbox("时期", ["全部", *PERIOD_ORDER], key="f_period")
     author = columns[2].selectbox("诗人", ["全部", *sorted(poems["author"].unique())], key="f_author")
     theme = columns[3].selectbox("题材", ["全部", *THEME_ORDER], key="f_theme")
-    filtered = poems.copy()
-    if dynasty != "全部":
-        filtered = filtered[filtered["dynasty"] == dynasty]
-    if period != "全部":
-        filtered = filtered[filtered["period"] == period]
-    if author != "全部":
-        filtered = filtered[filtered["author"] == author]
-    if theme != "全部":
-        filtered = filtered[filtered["theme"] == theme]
+    filtered = filter_poems(poems, dynasty=dynasty, period=period, author=author, theme=theme)
+    chips = _filter_chips({"朝代": dynasty, "时期": period, "诗人": author, "题材": theme})
+    st.markdown(f'<div class="filter-status">{chips}<span class="filter-count">命中 {len(filtered)} 首</span></div>', unsafe_allow_html=True)
     return filtered
-
 
 def _filtered_image_data(data: dict[str, pd.DataFrame], poem_ids: set[str]) -> tuple[pd.DataFrame, pd.DataFrame]:
     poem_image = data["poem_image"]
@@ -325,6 +399,7 @@ def _filtered_image_data(data: dict[str, pd.DataFrame], poem_ids: set[str]) -> t
     return poem_image, stats
 
 
+@st.cache_data(show_spinner=False)
 def _wordcloud_bytes(frequencies: dict[str, int]) -> bytes | None:
     if not frequencies:
         return None
@@ -364,8 +439,12 @@ def _wordcloud_bytes(frequencies: dict[str, int]) -> bytes | None:
 
 
 def _overview(data: dict[str, pd.DataFrame], filtered: pd.DataFrame) -> None:
-    st.markdown(f'<div class="tiny">当前范围：{len(filtered)} 首 / {filtered["author"].nunique()} 位诗人</div>', unsafe_allow_html=True)
+    """数据总览：指标、分布、意象树图、洞察与诗人联动。"""
+    if filtered.empty:
+        _empty_state("当前筛选没有匹配作品，请调整筛选条件或点击“清除全部筛选”。")
+        return
     poem_image, image_stats = _filtered_image_data(data, set(filtered["poem_id"]))
+    st.markdown(f'<div class="tiny">当前范围：{len(filtered)} 首 / {filtered["author"].nunique()} 位诗人</div>', unsafe_allow_html=True)
     _metric_strip(
         [
             (f"{len(filtered):,}", "诗词作品"),
@@ -374,6 +453,13 @@ def _overview(data: dict[str, pd.DataFrame], filtered: pd.DataFrame) -> None:
             (f"{int(poem_image['count'].sum()):,}", "意象出现"),
         ]
     )
+    if len(filtered) < 5:
+        _empty_state(f"当前筛选仅有 {len(filtered)} 首作品，样本不足，暂不生成稳定图表。请扩大筛选范围。")
+        return
+    if image_stats.empty:
+        _empty_state("当前作品中未识别到词典意象，无法生成意象分布图。")
+        return
+
     left, right = st.columns([1, 1.45])
     with left:
         _section("唐代分期", "PERIOD DISTRIBUTION")
@@ -394,17 +480,21 @@ def _overview(data: dict[str, pd.DataFrame], filtered: pd.DataFrame) -> None:
     with right:
         _section("题材构成", "THEME COMPOSITION")
         theme_counts = filtered["theme"].value_counts().reindex(THEME_ORDER, fill_value=0).sort_values()
+        percentages = theme_counts / max(len(filtered), 1) * 100
         theme_fig = go.Figure(
             go.Bar(
                 x=theme_counts.values,
                 y=theme_counts.index,
                 orientation="h",
-                marker={"color": [f"rgba(100,112,92,{0.42 + i * 0.07})" for i in range(len(theme_counts))]},
-                hovertemplate="%{y}<br>%{x} 首<extra></extra>",
+                marker={"color": MOSS},
+                text=[f"{int(value)} 首 · {percent:.1f}%" for value, percent in zip(theme_counts.values, percentages.values)],
+                textposition="outside",
+                cliponaxis=False,
+                hovertemplate="%{y}<br>%{x} 首 · %{customdata:.1f}%<extra></extra>",
+                customdata=percentages.values,
             )
         )
-        theme_fig.update_traces(marker_line_width=0)
-        theme_fig.update_layout(title="作品题材分布")
+        theme_fig.update_layout(title="作品题材分布", xaxis_range=[0, max(theme_counts.max() * 1.22, 1)])
         _plot_layout(theme_fig, 330, False)
         st.plotly_chart(theme_fig, use_container_width=True, config=PLOT_CONFIG)
 
@@ -432,14 +522,59 @@ def _overview(data: dict[str, pd.DataFrame], filtered: pd.DataFrame) -> None:
             st.image(cloud_bytes, use_container_width=True)
         _note("字号按出现次数缩放；颜色仅用于区分，不编码额外数值。")
 
-    _section("诗人作品排行", "POET RANKING · 点击柱形联动下方作品")
+    _section("意象矩形树图", "IMAGE TREEMAP")
+    tree_data = image_stats.head(40)
+    tree_fig = go.Figure(
+        go.Treemap(
+            labels=tree_data["image_name"],
+            parents=[""] * len(tree_data),
+            values=tree_data["total_count"],
+            marker={"colors": [CATEGORY_COLORS.get(category, GOLD) for category in tree_data["category"]]},
+            customdata=np.stack([tree_data["category"], tree_data["poem_count"]], axis=-1),
+            textinfo="label+value",
+            hovertemplate="%{label}<br>出现 %{value} 次<br>覆盖 %{customdata[1]} 首<br>%{customdata[0]}<extra></extra>",
+        )
+    )
+    _plot_layout(tree_fig, 470, False)
+    st.plotly_chart(tree_fig, use_container_width=True, config=PLOT_CONFIG)
+
+    _section("自动洞察", "AUTO INSIGHTS")
+    filtered_ids = set(filtered["poem_id"])
+    pair_counter: Counter[tuple[str, str]] = Counter()
+    for _, group in poem_image[poem_image["poem_id"].isin(filtered_ids)].groupby("poem_id", observed=True):
+        names = sorted(group["image_name"].astype(str).unique())
+        pair_counter.update(combinations(names, 2))
+    common_pair = pair_counter.most_common(1)[0] if pair_counter else (("暂无明显共现", "—"), 0)
+    top_image = image_stats.iloc[0]
+    top_theme = theme_counts.sort_values(ascending=False).index[0]
+    theme_share = theme_counts.max() / max(len(filtered), 1) * 100
+    insight_items = [
+        ("最高频意象", f"{top_image['image_name']}出现 {int(top_image['total_count'])} 次，覆盖 {int(top_image['poem_count'])} 首作品。"),
+        ("最常见意象组合", f"{common_pair[0][0]} — {common_pair[0][1]} 共现 {int(common_pair[1])} 首。"),
+        ("主导题材", f"{top_theme}占当前作品的 {theme_share:.1f}%。"),
+    ]
+    cards = "".join(
+        f'<div class="insight-card"><strong>{html.escape(title)}</strong><span>{html.escape(text)}</span></div>'
+        for title, text in insight_items
+    )
+    st.markdown(f'<div class="insight-grid">{cards}</div>', unsafe_allow_html=True)
+
+    _section("诗人作品排行", "POET RANKING · 点击柱形联动作品列表")
     ranking = filtered.groupby("author", observed=True).size().sort_values(ascending=False)
+    selected_author = st.session_state.get("overview_author")
+    if selected_author not in ranking.index:
+        selected_author = None
+        st.session_state["overview_author"] = None
+    colors = [
+        CINNABAR if author == selected_author else "rgba(158,52,40,.30)"
+        for author in ranking.index
+    ]
     poet_fig = go.Figure(
         go.Bar(
             x=ranking.values,
             y=ranking.index,
             orientation="h",
-            marker={"color": "rgba(158,52,40,.74)", "line": {"color": CINNABAR, "width": 0.5}},
+            marker={"color": colors, "line": {"color": CINNABAR, "width": 0.5}},
             customdata=ranking.index,
             hovertemplate="%{y}<br>%{x} 首<extra></extra>",
         )
@@ -453,48 +588,69 @@ def _overview(data: dict[str, pd.DataFrame], filtered: pd.DataFrame) -> None:
         selection_mode="points",
         key="overview_poet_ranking",
     )
-    selected_author = ""
     try:
         points = event.get("selection", {}).get("points", [])
         if points:
-            selected_author = points[0].get("y") or points[0].get("customdata", "")
+            clicked = str(points[0].get("y") or points[0].get("customdata", ""))
+            if clicked and clicked != selected_author:
+                st.session_state["overview_author"] = clicked
+                st.rerun()
     except Exception:
-        selected_author = ""
+        pass
     if selected_author:
         st.markdown(f'<div class="note">已选择：{html.escape(str(selected_author))}。下方列出该诗人的作品。</div>', unsafe_allow_html=True)
         display_poems = filtered[filtered["author"] == selected_author].head(10)
     else:
         display_poems = filtered.head(8)
-    st.dataframe(
-        display_poems[["title", "author", "period", "theme", "char_count"]].rename(
-            columns={"title": "诗题", "author": "诗人", "period": "时期", "theme": "题材", "char_count": "字数"}
-        ),
-        use_container_width=True,
-        hide_index=True,
-        height=310,
+    display_table = display_poems[["title", "author", "period", "theme", "char_count"]].rename(
+        columns={"title": "诗题", "author": "诗人", "period": "时期", "theme": "题材", "char_count": "字数"}
+    )
+    st.dataframe(display_table, use_container_width=True, hide_index=True, height=310)
+    _download_csv(filtered, "导出当前筛选诗词 CSV", "filtered_poems.csv", "download_filtered_poems")
+    st.markdown(
+        '<div class="metric-definition"><strong>指标口径：</strong>作品数按去重诗词统计；意象出现次数为词典词在正文中的累计命中；'
+        '覆盖作品数为一首作品只计一次；题材百分比以当前筛选作品总数为分母。</div>',
+        unsafe_allow_html=True,
     )
 
+@st.cache_data(show_spinner=False)
+def _cached_poet_cosine(
+    poems: pd.DataFrame,
+    poem_image: pd.DataFrame,
+    images: pd.DataFrame,
+    authors: tuple[str, ...],
+) -> pd.DataFrame:
+    """缓存筛选范围内的诗人意象频率余弦相似度。"""
+    return poet_image_cosine(poems, poem_image, images, list(authors))
 
 def _compare(data: dict[str, pd.DataFrame], filtered: pd.DataFrame) -> None:
-    poems = data["poems"]
-    available = [author for author in poems["author"].unique() if author in set(filtered["author"])]
+    """在筛选范围内比较最多 3 位诗人的意象频率与题材结构。"""
+    if filtered.empty:
+        _empty_state("当前筛选没有作品，无法进行诗人对比。请清除筛选后重试。")
+        return
+    available = sorted(filtered["author"].unique().tolist())
     if len(available) < 2:
-        available = sorted(poems["author"].unique())
-    default = sorted(poems["author"].unique(), key=lambda a: -int((poems["author"] == a).sum()))[:4]
+        _empty_state(f"当前筛选仅剩 {len(available)} 位诗人，至少需要 2 位才能比较。请清除诗人筛选或扩大范围。")
+        return
+    default = sorted(available, key=lambda author: -int((filtered["author"] == author).sum()))[:3]
     poets = st.multiselect(
-        "选择 2—4 位诗人",
-        options=sorted(poems["author"].unique()),
-        default=[name for name in default if name in available][:4] or default[:4],
-        max_selections=4,
+        "选择 2—3 位诗人",
+        options=available,
+        default=default,
+        max_selections=3,
         key="compare_poets",
     )
     if len(poets) < 2:
-        st.warning("请至少选择两位诗人进行比较。")
+        _empty_state("请至少选择两位诗人进行比较。")
         return
-    controls = st.columns([2, 1])
+    controls = st.columns([2, 1, 1])
     top_n = controls[0].slider("意象显示数量", 5, 15, 10, key="compare_top_n")
-    measure = controls[0].radio("统计口径", ["出现次数", "覆盖作品数"], horizontal=True, key="compare_measure")
+    measure = controls[1].radio("统计口径", ["出现次数", "覆盖作品数"], horizontal=True, key="compare_measure")
     subset = filtered[filtered["author"].isin(poets)]
+    small_samples = [poet for poet in poets if int((subset["author"] == poet).sum()) < 2]
+    if small_samples:
+        _empty_state(f"以下诗人当前样本不足 2 首：{'、'.join(small_samples)}。结果仅供观察。")
+
     ranking = (
         data["poem_image"]
         .merge(subset[["poem_id", "author"]], on="poem_id", how="inner")
@@ -502,16 +658,15 @@ def _compare(data: dict[str, pd.DataFrame], filtered: pd.DataFrame) -> None:
         .agg(total_count=("count", "sum"), poem_count=("poem_id", "nunique"))
         .reset_index()
     )
+    if ranking.empty:
+        _empty_state("当前诗人组合没有识别到意象，无法比较。")
+        return
     value_col = "total_count" if measure == "出现次数" else "poem_count"
     union_order = ranking.groupby("image_name", observed=True)[value_col].sum().sort_values(ascending=False).head(top_n).index.tolist()
     compare_fig = go.Figure()
-    colors = [CINNABAR, MOSS, GOLD, BLUE]
+    colors = [CINNABAR, MOSS, GOLD]
     for index, poet in enumerate(poets):
-        values = (
-            ranking[ranking["author"] == poet]
-            .set_index("image_name")[value_col]
-            .reindex(union_order, fill_value=0)
-        )
+        values = ranking[ranking["author"] == poet].set_index("image_name")[value_col].reindex(union_order, fill_value=0)
         compare_fig.add_trace(
             go.Bar(
                 name=poet,
@@ -522,7 +677,7 @@ def _compare(data: dict[str, pd.DataFrame], filtered: pd.DataFrame) -> None:
             )
         )
     compare_fig.update_layout(barmode="group", title=f"诗人高频意象对比 · {measure}", xaxis_tickangle=-30)
-    _plot_layout(compare_fig, 420)
+    _plot_layout(compare_fig, 430)
     st.plotly_chart(compare_fig, use_container_width=True, config=PLOT_CONFIG)
 
     left, right = st.columns([1, 1])
@@ -550,176 +705,284 @@ def _compare(data: dict[str, pd.DataFrame], filtered: pd.DataFrame) -> None:
         radar.update_layout(
             polar={
                 "bgcolor": "rgba(0,0,0,0)",
-                "radialaxis": {"visible": True, "gridcolor": "rgba(31,29,26,.12)", "tickfont": {"size": 9}},
+                "radialaxis": {"visible": True, "gridcolor": "rgba(31,29,26,.12)", "tickfont": {"size": 10}},
                 "angularaxis": {"gridcolor": "rgba(31,29,26,.12)"},
             }
         )
-        _plot_layout(radar, 390)
+        _plot_layout(radar, 400)
         st.plotly_chart(radar, use_container_width=True, config=PLOT_CONFIG)
     with right:
-        _section("常用意象重合度", "JACCARD OVERLAP")
-        image_sets = {
-            poet: set(ranking[ranking["author"] == poet].nlargest(top_n, value_col)["image_name"])
-            for poet in poets
-        }
-        matrix = []
-        for first in poets:
-            row = []
-            for second in poets:
-                union = image_sets[first] | image_sets[second]
-                row.append(len(image_sets[first] & image_sets[second]) / len(union) if union else 0)
-            matrix.append(row)
+        _section("意象频率余弦相似度", "COSINE SIMILARITY")
+        similarity = _cached_poet_cosine(subset, data["poem_image"], data["images"], tuple(poets))
+        matrix = similarity.values.astype(float)
+        displayed = matrix.copy()
+        text_matrix = [["" for _ in poets] for _ in poets]
+        for row_index in range(len(poets)):
+            for column_index in range(len(poets)):
+                if column_index < row_index:
+                    text_matrix[row_index][column_index] = f"{matrix[row_index, column_index]:.0%}"
+                else:
+                    displayed[row_index, column_index] = np.nan
         heat = go.Figure(
             go.Heatmap(
-                z=matrix,
+                z=displayed,
                 x=poets,
                 y=poets,
                 colorscale=[[0, "#eee4d2"], [1, CINNABAR]],
-                text=np.round(np.array(matrix) * 100, 0),
-                texttemplate="%{text:.0f}%",
-                hovertemplate="%{y} × %{x}<br>重合度 %{z:.0%}<extra></extra>",
-                colorbar={"title": "重合度", "thickness": 10},
+                zmin=0,
+                zmax=1,
+                text=text_matrix,
+                texttemplate="%{text}",
+                hovertemplate="%{y} × %{x}<br>余弦相似度 %{z:.3f}<extra></extra>",
+                colorbar={"title": "相似度", "thickness": 10},
             )
         )
-        heat.update_layout(title="Top 意象集合相似度")
-        _plot_layout(heat, 390, False)
+        heat.update_layout(title="仅显示下三角")
+        _plot_layout(heat, 400, False)
         st.plotly_chart(heat, use_container_width=True, config=PLOT_CONFIG)
 
-    summary = subset.groupby("author", observed=True).agg(作品=("poem_id", "count"), 平均字数=("char_count", "mean")).round(1)
-    st.dataframe(summary, use_container_width=True)
+    _section("共同高频意象", "SHARED IMAGES")
+    top_sets = {
+        poet: set(ranking[ranking["author"] == poet].nlargest(top_n, value_col)["image_name"])
+        for poet in poets
+    }
+    common = set.intersection(*top_sets.values()) if top_sets else set()
+    pair_common = []
+    for first, second in combinations(poets, 2):
+        shared = top_sets[first] & top_sets[second]
+        pair_common.append(f"{first} × {second}：{' / '.join(sorted(shared)) if shared else '无共同 Top 意象'}")
+    common_html = "".join(f'<span class="image-chip">{html.escape(name)}</span>' for name in sorted(common))
+    st.markdown(
+        f'<div class="network-detail"><strong>共同高频意象</strong><br>{common_html or "当前范围内没有共同 Top 意象"}<br><br>'
+        + "<br>".join(html.escape(item) for item in pair_common)
+        + "</div>",
+        unsafe_allow_html=True,
+    )
 
-def _image_network(
-    data: dict[str, pd.DataFrame],
-    filtered: pd.DataFrame,
-) -> None:
-    poem_ids = set(filtered["poem_id"])
-    poem_image, stats = _filtered_image_data(data, poem_ids)
-    controls = st.columns([1.3, 1, 1])
+    _section("诗人概览", "POET SUMMARY")
+    summary_rows = []
+    for poet in poets:
+        poet_poems = subset[subset["author"] == poet]
+        top_theme = poet_poems["theme"].value_counts().idxmax() if len(poet_poems) else "—"
+        summary_rows.append(
+            {
+                "诗人": poet,
+                "作品": len(poet_poems),
+                "平均字数": round(float(poet_poems["char_count"].mean()), 1) if len(poet_poems) else 0,
+                "主导题材": top_theme,
+                "高频意象": " / ".join(sorted(top_sets.get(poet, set()))),
+            }
+        )
+    summary = pd.DataFrame(summary_rows)
+    st.dataframe(summary, use_container_width=True, hide_index=True)
+    export_col, reset_col = st.columns([1, 1])
+    with export_col:
+        _download_csv(summary, "导出诗人对比 CSV", "poet_comparison.csv", "download_compare_summary")
+    with reset_col:
+        st.download_button(
+            "导出余弦相似度 CSV",
+            data=similarity.to_csv().encode("utf-8-sig"),
+            file_name="poet_image_cosine_similarity.csv",
+            mime="text/csv",
+            key="download_compare_similarity",
+        )
+
+@st.cache_data(show_spinner=False)
+def _cached_network(
+    poems: pd.DataFrame,
+    poem_image: pd.DataFrame,
+    images: pd.DataFrame,
+    categories: tuple[str, ...],
+    limit: int,
+    min_weight: int,
+) -> dict:
+    """缓存筛选后的网络布局与统计结果。"""
+    return build_filtered_network(poems, poem_image, images, categories, limit, min_weight)
+
+
+def _image_network(data: dict[str, pd.DataFrame], filtered: pd.DataFrame) -> None:
+    """按筛选结果展示降噪网络、共现矩阵、趋势和节点详情。"""
+    if len(filtered) < 5:
+        _empty_state(f"当前筛选仅有 {len(filtered)} 首作品，样本不足，暂不生成意象网络。请扩大筛选范围。")
+        return
+    controls = st.columns([1.3, 1, 1, 1])
     categories = controls[0].multiselect(
         "意象类别",
         options=list(CATEGORY_COLORS),
         default=list(CATEGORY_COLORS),
         key="network_categories",
     )
-    top_nodes = controls[1].slider("节点数量", 20, 50, 38, key="network_top_nodes")
-    min_weight = controls[2].slider("最小共现次数", 1, 8, 2, key="network_min_weight")
-    selected_stats = stats[stats["category"].isin(categories)]
-    top_names = selected_stats.head(top_nodes)["image_name"].tolist()
-    graph = nx.Graph()
-    for row in selected_stats[selected_stats["image_name"].isin(top_names)].itertuples(index=False):
-        graph.add_node(
-            row.image_name,
-            total_count=int(row.total_count),
-            poem_count=int(row.poem_count),
-            category=row.category,
-        )
-    pair_counts = (
-        poem_image[poem_image["image_name"].isin(top_names)]
-        .groupby("poem_id", observed=True)["image_name"]
-        .apply(lambda values: sorted(set(values)))
-    )
-    edge_weights: dict[tuple[str, str], int] = {}
-    for names in pair_counts:
-        for first_index, first in enumerate(names):
-            for second in names[first_index + 1 :]:
-                edge_weights[(first, second)] = edge_weights.get((first, second), 0) + 1
-    for (first, second), weight in edge_weights.items():
-        if weight >= min_weight:
-            graph.add_edge(first, second, weight=weight)
+    if not categories:
+        _empty_state("请至少选择一个意象类别。")
+        return
+    top_nodes = controls[1].slider("节点数量", 20, 50, 24, key="network_top_nodes")
+    min_weight = controls[2].slider("最小共现次数", 1, 8, 4, key="network_min_weight")
+    view_mode = controls[3].radio("视图模式", ["网络图", "共现矩阵"], key="network_view_mode")
+    network = _cached_network(filtered, data["poem_image"], data["images"], tuple(categories), top_nodes, min_weight)
+    nodes = pd.DataFrame(network["nodes"])
+    edges = pd.DataFrame(network["edges"])
+    if nodes.empty:
+        _empty_state("当前筛选和类别组合下没有可展示的意象节点。")
+        return
+    if len(nodes) < 2:
+        _empty_state("当前意象节点不足 2 个，无法形成网络关系。请降低共现门槛或扩大筛选范围。")
+        return
+    position = nodes.set_index("name")[["x", "y"]]
+    color_map = {row["name"]: CATEGORY_COLORS.get(row["category"], GOLD) for _, row in nodes.iterrows()}
+    if not edges.empty:
+        edges["left"] = edges["image_a"].map(position["x"])
+        edges["right"] = edges["image_b"].map(position["x"])
+        edges["top"] = edges["image_a"].map(position["y"])
+        edges["bottom"] = edges["image_b"].map(position["y"])
 
-    position = nx.spring_layout(graph, seed=42, k=1.22 / np.sqrt(max(len(graph), 2)), iterations=120)
-    edge_x, edge_y, edge_hover = [], [], []
-    for first, second, attrs in graph.edges(data=True):
-        x0, y0 = position[first]
-        x1, y1 = position[second]
-        edge_x.extend([x0, x1, None])
-        edge_y.extend([y0, y1, None])
-        edge_hover.append(attrs["weight"])
-    edge_trace = go.Scatter(
-        x=edge_x,
-        y=edge_y,
-        mode="lines",
-        line={"width": 1, "color": "rgba(111,103,91,.28)"},
-        hoverinfo="skip",
-        showlegend=False,
-    )
-    node_x, node_y, node_text, node_size, node_color, hover = [], [], [], [], [], []
-    for node, attrs in graph.nodes(data=True):
-        x, y = position[node]
-        node_x.append(x)
-        node_y.append(y)
-        node_text.append(node)
-        node_size.append(12 + np.sqrt(attrs["total_count"]) * 6.5)
-        node_color.append(CATEGORY_COLORS.get(attrs["category"], GOLD))
-        hover.append(
-            f"<b>{node}</b><br>出现 {attrs['total_count']} 次<br>覆盖 {attrs['poem_count']} 首<br>{attrs['category']}"
+    if view_mode == "网络图":
+        _section("意象共现网络", f"{len(nodes)} 个节点 / {len(edges)} 条边")
+        fig = go.Figure()
+        edge_groups = [
+            ("弱共现", edges[edges["weight"] < 8], 1.0, 0.24),
+            ("中共现", edges[(edges["weight"] >= 8) & (edges["weight"] < 15)], 1.8, 0.44),
+            ("强共现", edges[edges["weight"] >= 15], 2.8, 0.72),
+        ]
+        for name, group, width, opacity in edge_groups:
+            if group.empty:
+                continue
+            x_values: list[float | None] = []
+            y_values: list[float | None] = []
+            for row in group.itertuples(index=False):
+                x_values.extend([row.left, row.right, None])
+                y_values.extend([row.top, row.bottom, None])
+            fig.add_trace(
+                go.Scatter(
+                    x=x_values,
+                    y=y_values,
+                    mode="lines",
+                    line={"width": width, "color": f"rgba(111,103,91,{opacity})"},
+                    hoverinfo="skip",
+                    showlegend=False,
+                )
+            )
+        label_names = set(nodes.head(14)["name"].tolist())
+        node_text = [name if name in label_names else "" for name in nodes["name"]]
+        hover_text = [
+            f"<b>{row.name}</b><br>出现 {row.total_count} 次<br>覆盖 {row.poem_count} 首<br>{row.category}"
+            for row in nodes.itertuples(index=False)
+        ]
+        fig.add_trace(
+            go.Scatter(
+                x=nodes["x"],
+                y=nodes["y"],
+                mode="markers+text",
+                text=node_text,
+                textposition="top center",
+                textfont={"size": 11, "color": INK},
+                marker={
+                    "size": [12 + np.sqrt(count) * 7.2 for count in nodes["poem_count"]],
+                    "color": [color_map[name] for name in nodes["name"]],
+                    "line": {"width": 1.2, "color": "rgba(255,250,240,.92)"},
+                    "opacity": 0.92,
+                },
+                hovertext=hover_text,
+                hovertemplate="%{hovertext}<extra></extra>",
+                customdata=nodes["name"].tolist(),
+                showlegend=False,
+            )
         )
-    node_trace = go.Scatter(
-        x=node_x,
-        y=node_y,
-        mode="markers+text",
-        text=node_text,
-        textposition="top center",
-        textfont={"size": 10, "color": INK},
-        marker={
-            "size": node_size,
-            "color": node_color,
-            "line": {"width": 1.2, "color": "rgba(255,250,240,.9)"},
-            "opacity": 0.9,
-        },
-        customdata=hover,
-        hovertemplate="%{customdata}<extra></extra>",
-        showlegend=False,
-    )
-    network_fig = go.Figure([edge_trace, node_trace])
-    network_fig.update_layout(
-        title=f"意象共现网络 · {len(graph.nodes)} 个节点 / {len(graph.edges)} 条边",
-        xaxis={"visible": False},
-        yaxis={"visible": False},
-        hovermode="closest",
-    )
-    _plot_layout(network_fig, 660, False)
-    st.plotly_chart(network_fig, use_container_width=True, config=PLOT_CONFIG)
-    _note("节点大小表示意象出现频率，连线表示同一首诗中的共现；仅展示当前筛选范围内的高频节点。")
+        fig.update_layout(xaxis={"visible": False}, yaxis={"visible": False}, hovermode="closest")
+        _plot_layout(fig, 650, False)
+        event = st.plotly_chart(
+            fig,
+            use_container_width=True,
+            config=PLOT_CONFIG,
+            on_select="rerun",
+            selection_mode="points",
+            key="network_node_select",
+        )
+        selected_name = st.session_state.get("network_selected_image")
+        try:
+            points = event.get("selection", {}).get("points", [])
+            if points:
+                clicked = points[0].get("customdata")
+                clicked = clicked[0] if isinstance(clicked, list) else clicked
+                if clicked and clicked != selected_name:
+                    st.session_state["network_selected_image"] = str(clicked)
+                    st.rerun()
+        except Exception:
+            pass
+        selected_name = st.session_state.get("network_selected_image")
+        if selected_name:
+            selected_row = nodes[nodes["name"] == selected_name]
+            if not selected_row.empty:
+                selected = selected_row.iloc[0]
+                pairs = network["pairs"]
+                related_pairs = pairs[(pairs["image_a"] == selected_name) | (pairs["image_b"] == selected_name)].head(5)
+                pair_text = " / ".join(
+                    f"{row.image_a}—{row.image_b} {int(row.weight)}首" for row in related_pairs.itertuples(index=False)
+                ) or "暂无达到门槛的共现组合"
+                related_ids = image_related_poems(data["poem_image"], selected_name, set(filtered["poem_id"]), 5)
+                related = filtered[filtered["poem_id"].isin(related_ids)][["title", "author"]]
+                related_text = " / ".join(f"{row.title}（{row.author}）" for row in related.itertuples(index=False)) or "暂无相关作品"
+                st.markdown(
+                    f'<div class="network-detail"><strong>{html.escape(selected_name)}</strong><br>'
+                    f'出现 {int(selected["total_count"])} 次，覆盖 {int(selected["poem_count"])} 首作品。<br>'
+                    f'常见组合：{html.escape(pair_text)}<br>相关诗词：{html.escape(related_text)}</div>',
+                    unsafe_allow_html=True,
+                )
+    else:
+        _section("意象共现矩阵", "CO-OCCURRENCE MATRIX")
+        matrix_names = nodes.head(min(15, len(nodes)))["name"].tolist()
+        matrix = np.zeros((len(matrix_names), len(matrix_names)), dtype=float)
+        index = {name: position for position, name in enumerate(matrix_names)}
+        for row in edges.itertuples(index=False):
+            if row.image_a in index and row.image_b in index:
+                first, second = index[row.image_a], index[row.image_b]
+                matrix[first, second] = matrix[second, first] = row.weight
+        matrix_fig = go.Figure(
+            go.Heatmap(
+                z=matrix,
+                x=matrix_names,
+                y=matrix_names,
+                colorscale=[[0, "#f4eddd"], [0.45, "#c9ae82"], [1, CINNABAR]],
+                hovertemplate="%{y} × %{x}<br>共现 %{z} 首<extra></extra>",
+                colorbar={"title": "共现作品", "thickness": 10},
+            )
+        )
+        _plot_layout(matrix_fig, 650, False)
+        st.plotly_chart(matrix_fig, use_container_width=True, config=PLOT_CONFIG)
 
-    central = selected_stats.head(10)[["image_name", "category", "total_count", "poem_count"]].copy()
-    pairs = (
-        poem_image[poem_image["image_name"].isin(top_names)]
-        .groupby("poem_id", observed=True)["image_name"]
-        .apply(lambda values: tuple(sorted(set(values))))
-    )
-    pair_counter: dict[tuple[str, str], int] = {}
-    for pair in pairs:
-        for index, first in enumerate(pair):
-            for second in pair[index + 1 :]:
-                pair_counter[(first, second)] = pair_counter.get((first, second), 0) + 1
-    common_pairs = sorted(pair_counter.items(), key=lambda item: item[1], reverse=True)[:6]
     left, right = st.columns([1, 1])
     with left:
         _section("中心意象", "CENTRAL NODES")
-        st.dataframe(
-            central.rename(columns={"image_name": "意象", "category": "类别", "total_count": "出现次数", "poem_count": "覆盖作品"}),
-            use_container_width=True,
-            hide_index=True,
-            height=350,
+        central = nodes.head(10)[["name", "category", "total_count", "poem_count"]].rename(
+            columns={"name": "意象", "category": "类别", "total_count": "出现次数", "poem_count": "覆盖作品"}
         )
+        st.dataframe(central, use_container_width=True, hide_index=True, height=350)
+        _download_csv(central, "导出中心意象 CSV", "network_nodes.csv", "download_network_nodes")
     with right:
         _section("常见意象组合", "CO-OCCURRENCE PAIRS")
-        pair_rows = [{"组合": f"{first} — {second}", "共现作品": count} for (first, second), count in common_pairs]
-        st.dataframe(pd.DataFrame(pair_rows), use_container_width=True, hide_index=True, height=350)
+        pair_rows = network["pairs"].head(8).rename(columns={"image_a": "意象 A", "image_b": "意象 B", "weight": "共现作品"})
+        st.dataframe(pair_rows, use_container_width=True, hide_index=True, height=350)
+        _download_csv(pair_rows, "导出共现组合 CSV", "network_pairs.csv", "download_network_pairs")
 
-    _section("意象的时间流向", "TEMPORAL TREND")
-    trends = data["image_trends"].copy()
-    available_names = (
-        trends.groupby("image_name", observed=True)["poem_count"].sum().sort_values(ascending=False).head(25).index.tolist()
+    _section("意象的时间流向", "FILTERED TEMPORAL TREND")
+    filtered_trends = build_filtered_trends(filtered, data["poem_image"])
+    if filtered_trends.empty:
+        _empty_state("当前筛选没有可用于趋势统计的意象数据。")
+        return
+    if filtered["period"].nunique() < 2:
+        _empty_state("当前筛选只包含一个时期，趋势图无法比较时期变化；仅保留时期热力图供查看。")
+    available_names = filtered_trends.groupby("image_name", observed=True)["poem_count"].sum().sort_values(ascending=False).head(20).index.tolist()
+    chosen = st.multiselect(
+        "选择 1—6 个意象观察时期变化",
+        available_names,
+        default=available_names[:5],
+        max_selections=6,
+        key="trend_images",
     )
-    chosen = st.multiselect("选择 1—6 个意象观察时期变化", available_names, default=available_names[:5], max_selections=6, key="trend_images")
     if chosen:
-        selected_trend = trends[trends["image_name"].isin(chosen)].copy()
         line = go.Figure()
         trend_colors = [CINNABAR, MOSS, GOLD, BLUE, "#7d4337", "#4f6652"]
         for index, image_name in enumerate(chosen):
-            part = selected_trend[selected_trend["image_name"] == image_name].set_index("period").reindex(PERIOD_ORDER)
+            part = filtered_trends[filtered_trends["image_name"] == image_name].set_index("period").reindex(PERIOD_ORDER)
             line.add_trace(
                 go.Scatter(
                     x=PERIOD_ORDER,
@@ -727,41 +990,44 @@ def _image_network(
                     mode="lines+markers",
                     name=image_name,
                     line={"width": 2.1, "color": trend_colors[index % len(trend_colors)]},
-                    marker={"size": 6},
+                    marker={"size": 7},
                     hovertemplate=f"{image_name}<br>%{{x}}：%{{y:.1f}}%<extra></extra>",
                 )
             )
-        line.update_layout(title="意象覆盖率（含该意象的作品 / 该时期作品）", yaxis_title="作品覆盖率 %")
+        line.update_layout(title="当前筛选下的意象覆盖率", yaxis_title="作品覆盖率 %")
         _plot_layout(line, 430)
         st.plotly_chart(line, use_container_width=True, config=PLOT_CONFIG)
+        _download_csv(filtered_trends, "导出当前趋势 CSV", "filtered_image_trends.csv", "download_filtered_trends")
 
-    _section("时期 × 意象热力图", "PERIOD HEATMAP")
-    top_heat = stats.head(16)["image_name"].tolist()
+    _section("时期 × 意象热力图", "FILTERED PERIOD HEATMAP")
+    heat_names = nodes.head(16)["name"].tolist()
     heat_rows = []
-    for image_name in top_heat:
+    for image_name in heat_names:
         values = []
         for period in PERIOD_ORDER:
-            row = trends[(trends["image_name"] == image_name) & (trends["period"] == period)]
-            values.append(float(row["poem_share"].iloc[0] * 100) if len(row) else 0)
+            row = filtered_trends[(filtered_trends["image_name"] == image_name) & (filtered_trends["period"] == period)]
+            values.append(float(row["poem_share"].iloc[0] * 100) if len(row) else 0.0)
         heat_rows.append(values)
     heat_fig = go.Figure(
         go.Heatmap(
             z=heat_rows,
             x=PERIOD_ORDER,
-            y=top_heat,
+            y=heat_names,
             colorscale=[[0, "#f4eddd"], [0.45, "#c9ae82"], [1, CINNABAR]],
             hovertemplate="%{y}<br>%{x}：%{z:.1f}%<extra></extra>",
             colorbar={"title": "覆盖率 %", "thickness": 10},
         )
     )
-    heat_fig.update_layout(title="Top 16 意象的时期覆盖率")
+    heat_fig.update_layout(title="当前筛选下的 Top 意象覆盖率")
     _plot_layout(heat_fig, 520, False)
     st.plotly_chart(heat_fig, use_container_width=True, config=PLOT_CONFIG)
 
-
 def _ai_analysis(data: dict[str, pd.DataFrame], filtered: pd.DataFrame) -> None:
+    """全量诗人聚类、相似度与词频分析；顶部筛选不作用于本页。"""
     features = data["poet_features"].copy()
     clusters = data["cluster_summary"].copy()
+    full_poems = data["poems"]
+    pca_variance = data["pca_variance"].copy()
     _metric_strip(
         [
             (f"{len(features)}", "聚类诗人"),
@@ -770,7 +1036,10 @@ def _ai_analysis(data: dict[str, pd.DataFrame], filtered: pd.DataFrame) -> None:
             ("K-Means", "无监督聚类"),
         ]
     )
-    _note("聚类仅依据诗词字符 TF-IDF 特征，是统计意义上的风格邻近，不等同于文学价值判断。")
+    _note(
+        f"本页使用全量 {len(full_poems)} 首作品分析，顶部筛选不作用于聚类、相似度和词频统计。"
+        "聚类仅依据字符 TF-IDF 特征，是统计意义上的风格邻近，不代表文学价值判断。"
+    )
 
     _section("诗人风格聚类", "STYLE CLUSTERS")
     scatter = go.Figure()
@@ -786,30 +1055,35 @@ def _ai_analysis(data: dict[str, pd.DataFrame], filtered: pd.DataFrame) -> None:
                 textposition="top center",
                 textfont={"size": 11},
                 marker={"size": 16, "color": cluster_colors[index % len(cluster_colors)], "line": {"width": 1, "color": PAPER}},
-                name=row["cluster_label"],
+                name=f"{row['cluster_label']} · {row['cluster_subtitle']}",
                 customdata=np.stack([members["top_images"], members["keywords"], members["poem_count"]], axis=-1),
                 hovertemplate="<b>%{text}</b><br>作品 %{customdata[2]} 首<br>高频意象：%{customdata[0]}<br>文本特征：%{customdata[1]}<extra></extra>",
             )
         )
-    scatter.update_layout(title="诗人文本特征 PCA 投影", xaxis_title="主成分 1", yaxis_title="主成分 2")
+    variance_map = pca_variance.set_index("component")["explained_variance_ratio"].to_dict()
+    scatter.update_layout(
+        title="诗人文本特征 PCA 投影",
+        xaxis_title=f"主成分 1（解释方差 {variance_map.get(1, 0):.1%}）",
+        yaxis_title=f"主成分 2（解释方差 {variance_map.get(2, 0):.1%}）",
+    )
     _plot_layout(scatter, 520)
     st.plotly_chart(scatter, use_container_width=True, config=PLOT_CONFIG)
 
     cards = "".join(
         f'<div class="poet-card"><strong>{html.escape(str(row.cluster_label))}</strong>'
-        f'<span>{html.escape(str(row.poets))}<br>意象：{html.escape(str(row.top_images))}</span></div>'
+        f'<span>{html.escape(str(row.cluster_subtitle))}<br>{html.escape(str(row.poets))}<br>'
+        f'意象：{html.escape(str(row.top_images))}</span></div>'
         for row in clusters.itertuples(index=False)
     )
     st.markdown(f'<div class="poet-card-grid">{cards}</div>', unsafe_allow_html=True)
 
-    _section("词频统计", "WORD FREQUENCY")
+    _section("词频统计", "WORD FREQUENCY · FULL DATASET")
     word_controls = st.columns([2, 1])
     top_word_count = word_controls[0].slider("显示词数", 10, 30, 20, key="word_top_n")
     word_measure = word_controls[1].radio("统计口径", ["出现次数", "每千字频次"], horizontal=True, key="word_measure")
-    filtered_ids = set(filtered["poem_id"])
-    poem_word = data["poem_word"][data["poem_word"]["poem_id"].isin(filtered_ids)].copy()
+    poem_word = data["poem_word"][data["poem_word"]["poem_id"].isin(set(full_poems["poem_id"]))].copy()
     if poem_word.empty:
-        st.info("当前筛选范围内没有可统计的词频。")
+        _empty_state("全量作品中暂无可统计词频。")
     else:
         word_stats = (
             poem_word.groupby("word", observed=True)
@@ -817,19 +1091,16 @@ def _ai_analysis(data: dict[str, pd.DataFrame], filtered: pd.DataFrame) -> None:
             .reset_index()
         )
         if word_measure == "每千字频次":
-            total_chars = max(float(filtered["char_count"].sum()), 1.0)
+            total_chars = max(float(full_poems["char_count"].sum()), 1.0)
             word_stats["频次"] = word_stats["出现次数"] / total_chars * 1000
-            value_column = "频次"
             x_title = "每千字出现次数"
         else:
             word_stats["频次"] = word_stats["出现次数"].astype(float)
-            value_column = "频次"
             x_title = "出现次数"
         word_stats = word_stats.sort_values(["频次", "覆盖作品"], ascending=False).head(top_word_count)
-
         left_word, right_word = st.columns([1.45, 1])
         with left_word:
-            plot_stats = word_stats.sort_values(value_column)
+            plot_stats = word_stats.sort_values("频次")
             words_fig = go.Figure(
                 go.Bar(
                     x=plot_stats["频次"],
@@ -849,14 +1120,14 @@ def _ai_analysis(data: dict[str, pd.DataFrame], filtered: pd.DataFrame) -> None:
             if cloud_bytes:
                 st.image(cloud_bytes, use_container_width=True)
             st.dataframe(
-                word_stats[["word", "出现次数", "覆盖作品", "频次"]].rename(
-                    columns={"word": "词语", "频次": "统计值"}
-                ).round(2),
+                word_stats[["word", "出现次数", "覆盖作品", "频次"]].rename(columns={"word": "词语", "频次": "统计值"}).round(2),
                 use_container_width=True,
                 hide_index=True,
                 height=490,
             )
         _note("词频由 jieba 分词并结合意象自定义词典统计；单字词仅保留预设核心意象，常见虚词已过滤。")
+        _download_csv(word_stats, "导出全量词频 CSV", "word_frequency.csv", "download_ai_word_frequency")
+
     left, right = st.columns([1, 1.35])
     with left:
         _section("相似诗人", "SIMILARITY")
@@ -877,7 +1148,8 @@ def _ai_analysis(data: dict[str, pd.DataFrame], filtered: pd.DataFrame) -> None:
         st.plotly_chart(sim_fig, use_container_width=True, config=PLOT_CONFIG)
     with right:
         _section("相似度矩阵", "COSINE SIMILARITY")
-        matrix = similarity.values
+        matrix = similarity.values.astype(float).copy()
+        np.fill_diagonal(matrix, np.nan)
         matrix_fig = go.Figure(
             go.Heatmap(
                 z=matrix,
@@ -890,6 +1162,7 @@ def _ai_analysis(data: dict[str, pd.DataFrame], filtered: pd.DataFrame) -> None:
                 colorbar={"thickness": 10},
             )
         )
+        matrix_fig.update_layout(title="对角线已隐藏")
         _plot_layout(matrix_fig, 470, False)
         st.plotly_chart(matrix_fig, use_container_width=True, config=PLOT_CONFIG)
 
@@ -898,20 +1171,27 @@ def _ai_analysis(data: dict[str, pd.DataFrame], filtered: pd.DataFrame) -> None:
     detail = f"""
     <div class="poem-paper">
       <div class="poem-title">{html.escape(str(selected_row['author']))}</div>
-      <div class="poem-meta">{int(selected_row['poem_count'])} 首作品 · 平均 {float(selected_row['avg_length']):.1f} 字 · {html.escape(str(selected_row['cluster_label']))}</div>
+      <div class="poem-meta">{int(selected_row['poem_count'])} 首作品 · 平均 {float(selected_row['avg_length']):.1f} 字 · {html.escape(str(selected_row['cluster_label']))} · {html.escape(str(selected_row['cluster_subtitle']))}</div>
       <div class="tiny">高频意象</div><div>{''.join(f'<span class="image-chip">{html.escape(x.strip())}</span>' for x in str(selected_row['top_images']).split('/') if x.strip())}</div>
       <div class="tiny" style="margin-top:.7rem">字符 TF-IDF 特征</div><div>{''.join(f'<span class="image-chip">{html.escape(x.strip())}</span>' for x in str(selected_row['keywords']).split('/') if x.strip())}</div>
     </div>
     """
     st.markdown(detail, unsafe_allow_html=True)
-    st.dataframe(
-        clusters[["cluster_label", "poet_count", "poets", "top_images", "top_terms"]].rename(
-            columns={"cluster_label": "聚类", "poet_count": "人数", "poets": "诗人", "top_images": "高频意象", "top_terms": "文本特征"}
-        ),
-        use_container_width=True,
-        hide_index=True,
+    cluster_table = clusters[["cluster_label", "cluster_subtitle", "poet_count", "poets", "top_images", "top_terms"]].rename(
+        columns={"cluster_label": "聚类", "cluster_subtitle": "语义副标题", "poet_count": "人数", "poets": "诗人", "top_images": "高频意象", "top_terms": "文本特征"}
     )
-
+    st.dataframe(cluster_table, use_container_width=True, hide_index=True)
+    export_columns = st.columns(2)
+    with export_columns[0]:
+        _download_csv(cluster_table, "导出聚类摘要 CSV", "cluster_summary.csv", "download_cluster_summary")
+    with export_columns[1]:
+        st.download_button(
+            "导出相似度矩阵 CSV",
+            data=similarity.to_csv().encode("utf-8-sig"),
+            file_name="poet_similarity.csv",
+            mime="text/csv",
+            key="download_poet_similarity",
+        )
 
 def _highlight_poem(content: str, poem_images: pd.DataFrame, image_dictionary: pd.DataFrame) -> str:
     counts = poem_images.set_index("image_name")["count"].to_dict()
@@ -940,14 +1220,20 @@ def _highlight_poem(content: str, poem_images: pd.DataFrame, image_dictionary: p
 
 
 def _search(data: dict[str, pd.DataFrame], filtered: pd.DataFrame) -> None:
+    """在筛选范围内检索诗词，并提供分页、推荐解释和导出。"""
     poems = filtered.copy()
     image_dictionary = data["images"].copy()
     poem_image = data["poem_image"]
-    query = st.text_input(
+    st.text_input(
         "搜索诗题、作者、正文或意象",
         placeholder="例如：李白 / 明月 / 孤舟 / 边塞",
         key="search_query",
-    ).strip()
+        on_change=_reset_search_limit,
+    )
+    query = st.session_state.get("search_query", "").strip()
+    action_left, action_right, action_count = st.columns([1, 1, 3])
+    action_left.button("清空搜索", key="clear_search", on_click=_clear_search_state, use_container_width=True)
+    action_right.button("重置筛选", key="reset_search_filters", on_click=_reset_all_callback, use_container_width=True)
     image_lookup = (
         poem_image.merge(image_dictionary[["image_name", "category"]], on="image_name", how="left")
         .groupby("poem_id", observed=True)["image_name"]
@@ -965,22 +1251,36 @@ def _search(data: dict[str, pd.DataFrame], filtered: pd.DataFrame) -> None:
     else:
         poems = poems.sort_values(["author", "title"])
 
-    st.markdown(f'<div class="note">共找到 {len(poems)} 首诗词。搜索范围包含诗题、作者、正文与已识别意象。</div>', unsafe_allow_html=True)
     if poems.empty:
-        st.info("当前筛选范围内没有匹配作品，请减少筛选条件或更换关键词。")
+        _empty_state("当前筛选范围内没有匹配作品，请清空搜索词或重置筛选条件。")
+        st.button("清空搜索", key="clear_search_empty", on_click=_clear_search_state)
         return
 
     result_table = poems[["poem_id", "title", "author", "period", "theme", "char_count"]].copy()
     result_table["意象"] = result_table["poem_id"].map(image_lookup).fillna("")
+    limit = int(st.session_state.get("search_limit", 30))
+    displayed = result_table.head(limit)
+    action_count.markdown(
+        f'<div class="tiny">共找到 {len(result_table)} 首，当前显示 {len(displayed)} 首</div>',
+        unsafe_allow_html=True,
+    )
     st.dataframe(
-        result_table[["title", "author", "period", "theme", "char_count", "意象"]].rename(
+        displayed[["title", "author", "period", "theme", "char_count", "意象"]].rename(
             columns={"title": "诗题", "author": "诗人", "period": "时期", "theme": "题材", "char_count": "字数"}
         ),
         use_container_width=True,
         hide_index=True,
-        height=300,
+        height=min(300, 36 + len(displayed) * 35),
     )
-    options = result_table["poem_id"].tolist()
+    if limit < len(result_table):
+        st.button(
+            f"显示更多（剩余 {len(result_table) - limit} 首）",
+            key="show_more_search",
+            on_click=lambda: st.session_state.__setitem__("search_limit", limit + 30),
+        )
+    _download_csv(result_table, "导出检索结果 CSV", "search_results.csv", "download_search_results")
+
+    options = displayed["poem_id"].tolist()
     poem_id = st.selectbox(
         "选择作品查看详情",
         options,
@@ -1013,22 +1313,37 @@ def _search(data: dict[str, pd.DataFrame], filtered: pd.DataFrame) -> None:
         )
         st.caption(style)
     with right:
-        _section("相近作品", "SIMILAR POEMS")
-        recommendations = recommend_poems_cached(str(poem_id))
-        for row in recommendations.itertuples(index=False):
-            st.markdown(
-                f'<div style="padding:.7rem 0;border-bottom:1px solid rgba(31,29,26,.12)">'
-                f'<strong>{html.escape(str(row.title))}</strong><br>'
-                f'<span class="tiny">{html.escape(str(row.author))} · {html.escape(str(row.theme))} · 相似度 {float(row.similarity):.2f}</span></div>',
-                unsafe_allow_html=True,
-            )
-        _note("相似度由诗词字符 TF-IDF 的余弦距离计算，用于发现用词和意象接近的作品。")
-
+        _section("相近作品", "SIMILAR POEMS · RELATIVE RANK")
+        poem_ids = tuple(sorted(filtered["poem_id"].astype(str).tolist()))
+        recommendations = recommend_poems_cached(str(poem_id), poem_ids)
+        if recommendations.empty:
+            _empty_state("当前筛选范围内没有足够的相近作品。")
+        else:
+            maximum = max(float(recommendations["similarity"].max()), 1e-9)
+            for rank, row in enumerate(recommendations.itertuples(index=False), start=1):
+                common = common_poem_features(data["poem_word"], data["poem_image"], str(poem_id), str(row.poem_id))
+                explanation_parts = []
+                if common["images"]:
+                    explanation_parts.append("共同意象：" + " / ".join(common["images"]))
+                if common["words"]:
+                    explanation_parts.append("共同词语：" + " / ".join(common["words"]))
+                explanation = "；".join(explanation_parts) or "文本用字与句式较接近"
+                relative = float(row.similarity) / maximum * 100
+                st.markdown(
+                    f'<div style="padding:.7rem 0;border-bottom:1px solid rgba(31,29,26,.12)">'
+                    f'<strong>{rank}. {html.escape(str(row.title))}</strong><br>'
+                    f'<span class="tiny">{html.escape(str(row.author))} · {html.escape(str(row.theme))} · 相对匹配度 {relative:.0f}%</span><br>'
+                    f'<span class="tiny">{html.escape(explanation)}</span></div>',
+                    unsafe_allow_html=True,
+                )
+        _note("相近作品按当前筛选范围内的相对匹配度排序，不展示低绝对相似度；解释来自共同意象与共同词语。")
 
 @st.cache_data(show_spinner=False)
-def recommend_poems_cached(poem_id: str) -> pd.DataFrame:
+def recommend_poems_cached(poem_id: str, poem_ids: tuple[str, ...]) -> pd.DataFrame:
+    """缓存筛选范围内的相似诗词推荐。"""
     poems = load_data()["poems"]
-    return recommend_poems(poems, poem_id, limit=5)
+    subset = poems[poems["poem_id"].astype(str).isin(set(poem_ids))]
+    return recommend_poems(subset, poem_id, limit=5)
 
 
 def render() -> None:
@@ -1048,8 +1363,8 @@ def render() -> None:
         st.code("python -m modules.pipeline\nstreamlit run main.py", language="powershell")
         return
     filtered = _global_filters(data)
-    if filtered.empty:
-        st.warning("当前筛选组合没有作品，请调整朝代、时期、诗人或题材。")
+    if filtered.empty and page != "AI 风格分析":
+        _empty_state("当前筛选组合没有作品，请调整筛选条件或点击“清除全部筛选”。")
         return
     if page == "数据总览":
         _overview(data, filtered)

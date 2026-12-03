@@ -53,12 +53,18 @@
         <select id="filterTheme"><option value="全部">全部</option></select>
       </label>
     </div>
+    <div class="filter-actions">
+      <div class="filter-status" id="filterStatus"></div>
+      <button class="secondary-button" id="clearFilters">清除全部筛选</button>
+      <button class="secondary-button" id="exportFiltered">导出当前诗词 CSV</button>
+    </div>
   </section>
 
   <main>
     <section class="page active" id="page-overview">
       <div class="range-note" id="overviewRange"></div>
       <div class="metric-strip" id="overviewMetrics"></div>
+      <div class="insight-grid" id="overviewInsights"></div>
 
       <div class="grid grid-40-60">
         <article class="panel">
@@ -87,11 +93,17 @@
         <div class="section-heading"><span>诗人作品排行</span><small>点击柱形联动作品列表</small></div>
         <div class="chart chart-460" id="overviewPoets"></div>
         <div class="table-wrap" id="overviewPoemTable"></div>
+        <div class="button-row"><button class="secondary-button" id="exportOverviewPoems">导出当前诗词 CSV</button></div>
+        <div class="metric-definition"><strong>指标口径：</strong>作品数按去重诗词统计；意象出现次数为词典词累计命中；覆盖作品数为一首作品只计一次；题材百分比以当前筛选作品总数为分母。</div>
+      </article>
+      <article class="panel">
+        <div class="section-heading"><span>意象矩形树图</span><small>IMAGE TREEMAP</small></div>
+        <div class="chart chart-480" id="overviewTreemap"></div>
       </article>
     </section>
 
     <section class="page" id="page-compare">
-      <div class="section-heading"><span>选择诗人</span><small>SELECT 2—4 POETS</small></div>
+      <div class="section-heading"><span>选择诗人</span><small>SELECT 2—3 POETS</small></div>
       <div class="poet-chips" id="comparePoetChips"></div>
       <div class="control-row">
         <label class="range-control">意象显示数量 <output id="compareTopNValue">10</output>
@@ -119,23 +131,27 @@
       <article class="panel">
         <div class="section-heading"><span>诗人概览</span><small>POET SUMMARY</small></div>
         <div class="table-wrap" id="compareSummary"></div>
+        <div class="network-detail" id="compareCommon"></div>
+        <div class="button-row"><button class="secondary-button" id="exportCompare">导出诗人对比 CSV</button><button class="secondary-button" id="exportCosine">导出余弦相似度 CSV</button></div>
       </article>
     </section>
 
     <section class="page" id="page-network">
       <div class="control-row network-controls">
         <div class="chip-label">意象类别 <div class="inline-chips" id="networkCategories"></div></div>
-        <label class="range-control">节点数量 <output id="networkLimitValue">38</output>
-          <input id="networkLimit" type="range" min="20" max="50" value="38">
+        <label class="range-control">节点数量 <output id="networkLimitValue">24</output>
+          <input id="networkLimit" type="range" min="20" max="50" value="24">
         </label>
-        <label class="range-control">最小共现次数 <output id="networkWeightValue">2</output>
-          <input id="networkWeight" type="range" min="1" max="8" value="2">
+        <label class="range-control">最小共现次数 <output id="networkWeightValue">4</output>
+          <input id="networkWeight" type="range" min="1" max="8" value="4">
         </label>
+        <div class="segmented" id="networkViewMode"><button class="active" data-view="network">网络图</button><button data-view="matrix">共现矩阵</button></div>
       </div>
       <article class="panel">
         <div class="section-heading"><span>意象共现网络</span><small>IMAGE CO-OCCURRENCE NETWORK</small></div>
         <div class="chart chart-680" id="networkGraph"></div>
-        <p class="note">节点大小表示意象出现频率，连线表示同一首诗中的共现关系。</p>
+        <div class="network-detail" id="networkNodeDetail"></div>
+        <p class="note">节点大小表示意象覆盖作品数，边宽表示共现强度；仅显示 Top 15 标签，其余悬停查看。</p>
       </article>
       <div class="grid grid-50-50">
         <article class="panel">
@@ -147,6 +163,7 @@
           <div class="table-wrap" id="networkPairs"></div>
         </article>
       </div>
+      <div class="button-row"><button class="secondary-button" id="exportNetworkNodes">导出中心意象 CSV</button><button class="secondary-button" id="exportNetworkPairs">导出共现组合 CSV</button></div>
       <article class="panel">
         <div class="section-heading"><span>意象的时间流向</span><small>TEMPORAL TREND</small></div>
         <div class="inline-chips" id="trendImageChips"></div>
@@ -160,7 +177,7 @@
 
     <section class="page" id="page-ai">
       <div class="metric-strip" id="aiMetrics"></div>
-      <p class="note">聚类仅依据诗词字符 TF-IDF 特征，是统计意义上的风格邻近，不等同于文学价值判断。</p>
+      <p class="note" id="aiScopeNote">本页使用全量 354 首作品分析，顶部筛选不作用于聚类、相似度和词频统计。聚类仅依据字符 TF-IDF 特征，是统计意义上的风格邻近，不代表文学价值判断。</p>
       <article class="panel">
         <div class="section-heading"><span>诗人风格聚类</span><small>STYLE CLUSTERS</small></div>
         <div class="chart chart-540" id="clusterChart"></div>
@@ -186,6 +203,7 @@
           </div>
         </div>
         <div class="table-wrap" id="wordFrequencyTable"></div>
+        <div class="button-row"><button class="secondary-button" id="exportWordFrequency">导出全量词频 CSV</button></div>
       </article>
 
       <div class="grid grid-38-62">
@@ -199,6 +217,7 @@
         <article class="panel">
           <div class="section-heading"><span>相似度矩阵</span><small>COSINE SIMILARITY</small></div>
           <div class="chart chart-500" id="similarityHeatmap"></div>
+          <div class="button-row"><button class="secondary-button" id="exportSimilarity">导出相似度矩阵 CSV</button></div>
         </article>
       </div>
       <article class="panel" id="poetDetail"></article>
@@ -208,7 +227,9 @@
       <label class="search-label">搜索诗题、作者、正文或意象
         <input id="searchInput" type="search" placeholder="例如：李白 / 明月 / 孤舟 / 边塞">
       </label>
+      <div class="button-row"><button class="secondary-button" id="clearSearch">清空搜索</button><button class="secondary-button" id="resetSearchFilters">重置筛选</button><button class="secondary-button" id="exportSearch">导出检索结果 CSV</button></div>
       <p class="note" id="searchCount"></p>
+      <div class="button-row"><button class="secondary-button" id="showMoreSearch" hidden>显示更多</button></div>
       <div class="search-layout">
         <article class="panel result-panel">
           <div class="section-heading"><span>检索结果</span><small>SEARCH RESULTS</small></div>
