@@ -26,6 +26,7 @@ POET_IMAGE_MATRIX_CSV = CLEAN_DIR / "poet_image_matrix.csv"
 POEM_WORD_FREQUENCY_CSV = CLEAN_DIR / "poem_word_frequency.csv"
 WORD_FREQUENCY_CSV = CLEAN_DIR / "word_frequency.csv"
 POET_WORD_FREQUENCY_CSV = CLEAN_DIR / "poet_word_frequency.csv"
+PCA_VARIANCE_CSV = CLEAN_DIR / "pca_variance.csv"
 IMAGE_DICT_JSON = CONFIG_DIR / "image_dict.json"
 STOPWORDS_TXT = CONFIG_DIR / "stopwords.txt"
 
