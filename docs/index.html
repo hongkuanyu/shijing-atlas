@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="诗境图谱：中国古典诗词意象与诗人风格可视化。">
+  <title>诗境图谱 · 中国古典诗词可视化</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="vendor/plotly.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="paper-noise" aria-hidden="true"></div>
+  <div class="loading" id="loading">
+    <div class="loading-seal">诗</div>
+    <p>正在展开诗卷</p>
+  </div>
+
+  <header class="hero">
+    <div class="seal" aria-hidden="true">诗</div>
+    <div class="hero-copy">
+      <h1>诗境图谱</h1>
+      <p>中国古典诗词意象与诗人风格可视化</p>
+    </div>
+    <div class="hero-verse" aria-hidden="true">今人不见古时月　今月曾经照古人</div>
+  </header>
+
+  <nav class="main-nav" id="mainNav" aria-label="页面导航">
+    <button class="nav-item active" data-page="overview">数据总览</button>
+    <button class="nav-item" data-page="compare">诗人对比</button>
+    <button class="nav-item" data-page="network">意象图谱</button>
+    <button class="nav-item" data-page="ai">AI 风格分析</button>
+    <button class="nav-item" data-page="search">诗词检索</button>
+  </nav>
+
+  <section class="filter-shell" aria-label="全局筛选">
+    <div class="filter-rule"></div>
+    <div class="filter-grid">
+      <label>朝代
+        <select id="filterDynasty">
+          <option value="全部">全部</option>
+          <option value="唐" selected>唐</option>
+        </select>
+      </label>
+      <label>时期
+        <select id="filterPeriod"><option value="全部">全部</option></select>
+      </label>
+      <label>诗人
+        <select id="filterAuthor"><option value="全部">全部</option></select>
+      </label>
+      <label>题材
+        <select id="filterTheme"><option value="全部">全部</option></select>
+      </label>
+    </div>
+  </section>
+
+  <main>
+    <section class="page active" id="page-overview">
+      <div class="range-note" id="overviewRange"></div>
+      <div class="metric-strip" id="overviewMetrics"></div>
+
+      <div class="grid grid-40-60">
+        <article class="panel">
+          <div class="section-heading"><span>唐代分期</span><small>PERIOD DISTRIBUTION</small></div>
+          <div class="chart chart-330" id="overviewPeriod"></div>
+        </article>
+        <article class="panel">
+          <div class="section-heading"><span>题材构成</span><small>THEME COMPOSITION</small></div>
+          <div class="chart chart-330" id="overviewTheme"></div>
+        </article>
+      </div>
+
+      <div class="grid grid-58-42">
+        <article class="panel">
+          <div class="section-heading"><span>高频意象 Top 20</span><small>IMAGE FREQUENCY</small></div>
+          <div class="chart chart-540" id="overviewImages"></div>
+        </article>
+        <article class="panel">
+          <div class="section-heading"><span>意象云</span><small>IMAGE CLOUD</small></div>
+          <div class="word-cloud" id="wordCloud"></div>
+          <p class="note">字号按出现次数缩放；颜色仅用于区分，不编码额外数值。</p>
+        </article>
+      </div>
+
+      <article class="panel">
+        <div class="section-heading"><span>诗人作品排行</span><small>点击柱形联动作品列表</small></div>
+        <div class="chart chart-460" id="overviewPoets"></div>
+        <div class="table-wrap" id="overviewPoemTable"></div>
+      </article>
+    </section>
+
+    <section class="page" id="page-compare">
+      <div class="section-heading"><span>选择诗人</span><small>SELECT 2—4 POETS</small></div>
+      <div class="poet-chips" id="comparePoetChips"></div>
+      <div class="control-row">
+        <label class="range-control">意象显示数量 <output id="compareTopNValue">10</output>
+          <input id="compareTopN" type="range" min="5" max="15" value="10">
+        </label>
+        <div class="segmented" id="compareMeasure">
+          <button class="active" data-measure="count">出现次数</button>
+          <button data-measure="poem">覆盖作品数</button>
+        </div>
+      </div>
+      <article class="panel">
+        <div class="section-heading"><span>高频意象对比</span><small>POET IMAGE COMPARISON</small></div>
+        <div class="chart chart-440" id="compareChart"></div>
+      </article>
+      <div class="grid grid-50-50">
+        <article class="panel">
+          <div class="section-heading"><span>风格雷达</span><small>CATEGORY PROFILE</small></div>
+          <div class="chart chart-400" id="compareRadar"></div>
+        </article>
+        <article class="panel">
+          <div class="section-heading"><span>常用意象重合度</span><small>JACCARD OVERLAP</small></div>
+          <div class="chart chart-400" id="compareHeatmap"></div>
+        </article>
+      </div>
+      <article class="panel">
+        <div class="section-heading"><span>诗人概览</span><small>POET SUMMARY</small></div>
+        <div class="table-wrap" id="compareSummary"></div>
+      </article>
+    </section>
+
+    <section class="page" id="page-network">
+      <div class="control-row network-controls">
+        <div class="chip-label">意象类别 <div class="inline-chips" id="networkCategories"></div></div>
+        <label class="range-control">节点数量 <output id="networkLimitValue">38</output>
+          <input id="networkLimit" type="range" min="20" max="50" value="38">
+        </label>
+        <label class="range-control">最小共现次数 <output id="networkWeightValue">2</output>
+          <input id="networkWeight" type="range" min="1" max="8" value="2">
+        </label>
+      </div>
+      <article class="panel">
+        <div class="section-heading"><span>意象共现网络</span><small>IMAGE CO-OCCURRENCE NETWORK</small></div>
+        <div class="chart chart-680" id="networkGraph"></div>
+        <p class="note">节点大小表示意象出现频率，连线表示同一首诗中的共现关系。</p>
+      </article>
+      <div class="grid grid-50-50">
+        <article class="panel">
+          <div class="section-heading"><span>中心意象</span><small>CENTRAL NODES</small></div>
+          <div class="table-wrap" id="networkCentral"></div>
+        </article>
+        <article class="panel">
+          <div class="section-heading"><span>常见意象组合</span><small>CO-OCCURRENCE PAIRS</small></div>
+          <div class="table-wrap" id="networkPairs"></div>
+        </article>
+      </div>
+      <article class="panel">
+        <div class="section-heading"><span>意象的时间流向</span><small>TEMPORAL TREND</small></div>
+        <div class="inline-chips" id="trendImageChips"></div>
+        <div class="chart chart-430" id="trendChart"></div>
+      </article>
+      <article class="panel">
+        <div class="section-heading"><span>时期 × 意象热力图</span><small>PERIOD HEATMAP</small></div>
+        <div class="chart chart-540" id="trendHeatmap"></div>
+      </article>
+    </section>
+
+    <section class="page" id="page-ai">
+      <div class="metric-strip" id="aiMetrics"></div>
+      <p class="note">聚类仅依据诗词字符 TF-IDF 特征，是统计意义上的风格邻近，不等同于文学价值判断。</p>
+      <article class="panel">
+        <div class="section-heading"><span>诗人风格聚类</span><small>STYLE CLUSTERS</small></div>
+        <div class="chart chart-540" id="clusterChart"></div>
+      </article>
+      <div class="cluster-cards" id="clusterCards"></div>
+      <div class="grid grid-38-62">
+        <article class="panel">
+          <div class="section-heading"><span>相似诗人</span><small>SIMILARITY</small></div>
+          <label class="select-label">选择诗人
+            <select id="similarPoetSelect"></select>
+          </label>
+          <div class="chart chart-390" id="similarChart"></div>
+        </article>
+        <article class="panel">
+          <div class="section-heading"><span>相似度矩阵</span><small>COSINE SIMILARITY</small></div>
+          <div class="chart chart-500" id="similarityHeatmap"></div>
+        </article>
+      </div>
+      <article class="panel" id="poetDetail"></article>
+    </section>
+
+    <section class="page" id="page-search">
+      <label class="search-label">搜索诗题、作者、正文或意象
+        <input id="searchInput" type="search" placeholder="例如：李白 / 明月 / 孤舟 / 边塞">
+      </label>
+      <p class="note" id="searchCount"></p>
+      <div class="search-layout">
+        <article class="panel result-panel">
+          <div class="section-heading"><span>检索结果</span><small>SEARCH RESULTS</small></div>
+          <div class="result-list" id="searchResults"></div>
+        </article>
+        <article class="panel poem-detail-panel" id="poemDetail"></article>
+      </div>
+      <article class="panel">
+        <div class="section-heading"><span>相近作品</span><small>SIMILAR POEMS</small></div>
+        <div class="nearby-grid" id="nearbyPoems"></div>
+      </article>
+    </section>
+  </main>
+
+  <footer>
+    数据来源：chinese-poetry 开源项目 · 本地离线分析 · 分析结果仅用于课程信息可视化展示
+  </footer>
+</body>
+</html>
