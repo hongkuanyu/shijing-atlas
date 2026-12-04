@@ -63,7 +63,7 @@ from modules.config import (
     THEME_ORDER,
 )
 
-PAGES = ["数据总览", "词频与词云", "意象图谱", "诗人对比", "AI 风格分析", "诗词检索"]
+PAGES = ["词频与词云", "数据总览", "意象图谱", "诗人对比", "AI 风格分析", "诗词检索"]
 PLOT_CONFIG = {"displayModeBar": False, "responsive": True}
 
 
