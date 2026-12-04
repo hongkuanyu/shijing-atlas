@@ -1,6 +1,7 @@
 # 诗境图谱 · 唐诗词频分析工作台
 
-> 公网静态预览：<https://hongkuanyu.github.io/shijing-atlas/>
+> 交互式公网版：<https://shijing-atlas.streamlit.app/>
+> 静态预览：<https://hongkuanyu.github.io/shijing-atlas/>
 > GitHub 仓库：<https://github.com/hongkuanyu/shijing-atlas>
 
 本项目是《计算机语言基础（Python）》信息可视化方向作品。它以 354 首唐诗、20 位代表诗人和 100 个意象词为基础，通过词频统计、中文词云和交互式图表展示唐代诗人的用词特征与时期变化。
