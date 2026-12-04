@@ -1,5 +1,5 @@
-"""诗境图谱 Streamlit 启动入口。"""
+"""诗境图谱 Streamlit 入口：只保留词云与词频统计。"""
 
-from modules.dashboard import render
+from modules.basic_dashboard import render
 
 render()

@@ -1316,7 +1316,6 @@ def render() -> None:
     )
     st.markdown(_css(), unsafe_allow_html=True)
     _hero()
-    page = st.radio("页面导航", PAGES, horizontal=True, label_visibility="collapsed", key="page_nav")
     try:
         data = load_data()
     except FileNotFoundError as exc:
@@ -1324,23 +1323,12 @@ def render() -> None:
         st.code("python -m modules.pipeline\nstreamlit run main.py", language="powershell")
         return
     filtered = _global_filters(data)
-    if filtered.empty and page != "AI 风格分析":
+    if filtered.empty:
         _empty_state("当前筛选组合没有作品，请调整筛选条件或点击“清除全部筛选”。")
         return
-    if page == "数据总览":
-        _overview(data, filtered)
-    elif page == "词频与词云":
-        render_word_frequency_page(data, filtered)
-    elif page == "意象图谱":
-        _image_network(data, filtered)
-    elif page == "诗人对比":
-        _compare(data, filtered)
-    elif page == "AI 风格分析":
-        _ai_analysis(data, filtered)
-    else:
-        _search(data, filtered)
+    render_word_frequency_page(data, filtered)
     st.markdown(
         '<div class="tiny" style="margin-top:2.5rem;border-top:1px solid rgba(31,29,26,.16);padding-top:.8rem">'
-        '数据来源：chinese-poetry 开源项目 · 本地离线演示 · 分析结果仅用于课程信息可视化展示</div>',
+        '词频统计：洪宽煜 · 词云图：衡泽文 · 数据来源：chinese-poetry</div>',
         unsafe_allow_html=True,
     )

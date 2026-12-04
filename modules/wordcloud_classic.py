@@ -1,4 +1,4 @@
-"""课堂标准版词云：jieba 分词 + WordCloud.generate + matplotlib。"""
+"""课堂标准版词云：jieba 分词 + WordCloud.generate + matplotlib。负责人：衡泽文。"""
 
 from __future__ import annotations
 

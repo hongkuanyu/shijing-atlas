@@ -3,299 +3,86 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="诗境图谱：中国古典诗词意象与诗人风格可视化。">
-  <title>诗境图谱 · 中国古典诗词可视化</title>
+  <meta name="description" content="诗境图谱：唐诗词频统计与中文词云图。">
+  <title>诗境图谱 · 词频与词云</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=7">
-  <script src="vendor/plotly.min.js" defer></script>
-  <script src="app.js?v=7" defer></script>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="paper-noise" aria-hidden="true"></div>
-  <div class="loading" id="loading">
-    <div class="loading-seal">诗</div>
-    <p>正在展开诗卷</p>
+  <div class="shell">
+    <header class="masthead">
+      <div class="seal" aria-hidden="true">诗</div>
+      <div class="title-wrap">
+        <h1>诗境图谱</h1>
+        <p>唐诗词频统计与中文词云图</p>
+      </div>
+      <blockquote class="verse">今人不见古时月　今月曾经照古人</blockquote>
+    </header>
+
+    <main>
+      <section class="scope" aria-label="统计范围">
+        <span><strong>354</strong>首唐诗</span>
+        <span><strong>20</strong>位诗人</span>
+        <span><strong>9,144</strong>个有效词次</span>
+        <p>jieba 精确分词 · 停用词过滤 · 字典计数</p>
+      </section>
+
+      <div class="visual-grid">
+        <section class="panel">
+          <header class="panel-head">
+            <div>
+              <h2>词云图</h2>
+              <p>字号越大，词语出现次数越多</p>
+            </div>
+            <a class="download" href="assets/wordcloud.png" download>保存图片</a>
+          </header>
+          <div class="cloud-frame">
+            <img src="assets/wordcloud.png" alt="唐诗高频词词云图">
+          </div>
+          <p class="panel-note">词云用于观察高频词的整体轮廓，精确次数以词频统计表为准。</p>
+        </section>
+
+        <section class="panel">
+          <header class="panel-head">
+            <div>
+              <h2>词频统计</h2>
+              <p>按出现次数降序排列</p>
+            </div>
+            <a class="download" href="assets/word_frequency.csv" download>下载 CSV</a>
+          </header>
+          <ol class="frequency-list">
+            <li class="frequency-row"><span class="word">月</span><span class="count">43</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--bar:100.0%"></span></span></li>
+<li class="frequency-row"><span class="word">日</span><span class="count">21</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--bar:48.8%"></span></span></li>
+<li class="frequency-row"><span class="word">道</span><span class="count">18</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--bar:41.9%"></span></span></li>
+<li class="frequency-row"><span class="word">天子</span><span class="count">17</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--bar:39.5%"></span></span></li>
+<li class="frequency-row"><span class="word">春风</span><span class="count">15</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--bar:34.9%"></span></span></li>
+<li class="frequency-row"><span class="word">君王</span><span class="count">14</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--bar:32.6%"></span></span></li>
+<li class="frequency-row"><span class="word">白日</span><span class="count">12</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--bar:27.9%"></span></span></li>
+<li class="frequency-row"><span class="word">相思</span><span class="count">12</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--bar:27.9%"></span></span></li>
+<li class="frequency-row"><span class="word">将军</span><span class="count">11</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--bar:25.6%"></span></span></li>
+<li class="frequency-row"><span class="word">平生</span><span class="count">11</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--bar:25.6%"></span></span></li>
+<li class="frequency-row"><span class="word">愁</span><span class="count">11</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--bar:25.6%"></span></span></li>
+<li class="frequency-row"><span class="word">长安</span><span class="count">11</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--bar:25.6%"></span></span></li>
+<li class="frequency-row"><span class="word">千里</span><span class="count">10</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--bar:23.3%"></span></span></li>
+<li class="frequency-row"><span class="word">恨</span><span class="count">10</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--bar:23.3%"></span></span></li>
+<li class="frequency-row"><span class="word">明月</span><span class="count">10</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--bar:23.3%"></span></span></li>
+<li class="frequency-row"><span class="word">地</span><span class="count">9</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--bar:20.9%"></span></span></li>
+<li class="frequency-row"><span class="word">琵琶</span><span class="count">9</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--bar:20.9%"></span></span></li>
+<li class="frequency-row"><span class="word">笑</span><span class="count">9</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--bar:20.9%"></span></span></li>
+<li class="frequency-row"><span class="word">行路难</span><span class="count">9</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--bar:20.9%"></span></span></li>
+<li class="frequency-row"><span class="word">黄金</span><span class="count">9</span><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="--bar:20.9%"></span></span></li>
+          </ol>
+          <p class="panel-note">前 20 个高频词；最高频词为“月”，共出现 43 次。</p>
+        </section>
+      </div>
+
+      <aside class="method-note" aria-label="统计说明">
+        <strong>统计口径</strong>
+        <p>去除标点，使用 jieba 精确模式分词并过滤停用词；单字仅保留意象词典中的核心词。词频采用字典累计，词云与统计表共用同一份分词结果。</p>
+      </aside>
+    </main>
+
+    <footer>词频统计：洪宽煜　词云图：衡泽文　数据来源：chinese-poetry</footer>
   </div>
-
-  <header class="hero">
-    <div class="seal" aria-hidden="true">诗</div>
-    <div class="hero-copy">
-      <h1>诗境图谱</h1>
-      <p>中国古典诗词意象与诗人风格可视化</p>
-    </div>
-    <div class="hero-verse" aria-hidden="true">今人不见古时月　今月曾经照古人</div>
-  </header>
-
-  <nav class="main-nav" id="mainNav" aria-label="页面导航">
-    <button class="nav-item active" data-page="words">词频与词云</button>
-    <button class="nav-item" data-page="overview">数据总览</button>
-    <button class="nav-item" data-page="network">意象图谱</button>
-    <button class="nav-item" data-page="compare">诗人对比</button>
-    <button class="nav-item" data-page="ai">AI 风格分析</button>
-    <button class="nav-item" data-page="search">诗词检索</button>
-  </nav>
-
-  <section class="filter-shell" aria-label="全局筛选">
-    <div class="filter-rule"></div>
-    <div class="filter-grid">
-      <label>朝代
-        <select id="filterDynasty">
-          <option value="全部">全部</option>
-          <option value="唐" selected>唐</option>
-        </select>
-      </label>
-      <label>时期
-        <select id="filterPeriod"><option value="全部">全部</option></select>
-      </label>
-      <label>诗人
-        <select id="filterAuthor"><option value="全部">全部</option></select>
-      </label>
-      <label>题材
-        <select id="filterTheme"><option value="全部">全部</option></select>
-      </label>
-    </div>
-    <div class="filter-actions">
-      <div class="filter-status" id="filterStatus"></div>
-      <button class="secondary-button" id="clearFilters">清除全部筛选</button>
-      <button class="secondary-button" id="exportFiltered">导出当前诗词 CSV</button>
-    </div>
-  </section>
-
-  <main>
-    <section class="page" id="page-overview">
-      <div class="range-note" id="overviewRange"></div>
-      <div class="metric-strip" id="overviewMetrics"></div>
-      <div class="insight-grid" id="overviewInsights"></div>
-
-      <div class="grid grid-40-60">
-        <article class="panel">
-          <div class="section-heading"><span>唐代分期</span><small>PERIOD DISTRIBUTION</small></div>
-          <div class="chart chart-330" id="overviewPeriod"></div>
-        </article>
-        <article class="panel">
-          <div class="section-heading"><span>题材构成</span><small>THEME COMPOSITION</small></div>
-          <div class="chart chart-330" id="overviewTheme"></div>
-        </article>
-      </div>
-
-      <div class="grid grid-58-42">
-        <article class="panel">
-          <div class="section-heading"><span>高频意象 Top 20</span><small>IMAGE FREQUENCY</small></div>
-          <div class="chart chart-540" id="overviewImages"></div>
-        </article>
-        <article class="panel">
-          <div class="section-heading"><span>意象云</span><small>IMAGE CLOUD</small></div>
-          <div class="word-cloud" id="wordCloud"></div>
-          <p class="note">字号按出现次数缩放；颜色仅用于区分，不编码额外数值。</p>
-        </article>
-      </div>
-
-      <article class="panel">
-        <div class="section-heading"><span>诗人作品排行</span><small>点击柱形联动作品列表</small></div>
-        <div class="chart chart-460" id="overviewPoets"></div>
-        <div class="table-wrap" id="overviewPoemTable"></div>
-        <div class="button-row"><button class="secondary-button" id="exportOverviewPoems">导出当前诗词 CSV</button></div>
-        <div class="metric-definition"><strong>指标口径：</strong>作品数按去重诗词统计；意象出现次数为词典词累计命中；覆盖作品数为一首作品只计一次；题材百分比以当前筛选作品总数为分母。</div>
-      </article>
-      <article class="panel">
-        <div class="section-heading"><span>意象矩形树图</span><small>IMAGE TREEMAP</small></div>
-        <div class="chart chart-480" id="overviewTreemap"></div>
-      </article>
-    </section>
-
-    <section class="page" id="page-compare">
-      <div class="section-heading"><span>选择诗人</span><small>SELECT 2—3 POETS</small></div>
-      <div class="poet-chips" id="comparePoetChips"></div>
-      <div class="control-row">
-        <label class="range-control">意象显示数量 <output id="compareTopNValue">10</output>
-          <input id="compareTopN" type="range" min="5" max="15" value="10">
-        </label>
-        <div class="segmented" id="compareMeasure">
-          <button class="active" data-measure="count">出现次数</button>
-          <button data-measure="poem">覆盖作品数</button>
-        </div>
-      </div>
-      <article class="panel">
-        <div class="section-heading"><span>高频意象对比</span><small>POET IMAGE COMPARISON</small></div>
-        <div class="chart chart-440" id="compareChart"></div>
-      </article>
-      <div class="grid grid-50-50">
-        <article class="panel">
-          <div class="section-heading"><span>风格雷达</span><small>CATEGORY PROFILE</small></div>
-          <div class="chart chart-400" id="compareRadar"></div>
-        </article>
-        <article class="panel">
-          <div class="section-heading"><span>常用意象重合度</span><small>JACCARD OVERLAP</small></div>
-          <div class="chart chart-400" id="compareHeatmap"></div>
-        </article>
-      </div>
-      <article class="panel">
-        <div class="section-heading"><span>诗人概览</span><small>POET SUMMARY</small></div>
-        <div class="table-wrap" id="compareSummary"></div>
-        <div class="network-detail" id="compareCommon"></div>
-        <div class="button-row"><button class="secondary-button" id="exportCompare">导出诗人对比 CSV</button><button class="secondary-button" id="exportCosine">导出余弦相似度 CSV</button></div>
-      </article>
-    </section>
-
-    <section class="page active" id="page-words">
-      <div class="section-heading"><span>词频与词云</span><small>WORD FREQUENCY · CORE VIEW</small></div>
-      <div class="control-row">
-        <div class="segmented" id="wordPageMeasure">
-          <button data-measure="count">出现次数</button>
-          <button class="active" data-measure="poem">覆盖作品数</button>
-          <button data-measure="per1000">每千字频次</button>
-        </div>
-        <label class="check-label"><input id="wordPageImageOnly" type="checkbox" checked> 只看意象词</label>
-        <div class="segmented" id="wordPageSort">
-          <button class="active" data-sort="desc">降序</button>
-          <button data-sort="asc">升序</button>
-        </div>
-        <label class="range-control">Top N <output id="wordPageTopNValue">20</output>
-          <input id="wordPageTopN" type="range" min="10" max="50" value="20">
-        </label>
-        <label class="search-label compact-search">按词语搜索
-          <input id="wordPageQuery" type="search" placeholder="例如：月 / 山 / 风">
-        </label>
-      </div>
-      <div class="control-row">
-        <div class="segmented" id="wordPageScope">
-          <button class="active" data-scope="current">当前筛选</button>
-          <button data-scope="poet">诗人聚焦</button>
-          <button data-scope="period">时期聚焦</button>
-        </div>
-        <label class="select-label">聚焦对象
-          <select id="wordScopeValue" hidden></select>
-        </label>
-        <p class="tiny">词云与柱状图共享同一份筛选词频；点击词语查看相关诗词。</p>
-      </div>
-      <div class="metric-strip" id="wordPageMetrics"></div>
-      <div class="grid grid-58-42">
-        <article class="panel">
-          <div class="section-heading"><span>交互式词云</span><small>WORD CLOUD</small></div>
-          <div class="chart chart-620" id="wordCloudPlot"></div>
-          <div class="word-legend" id="wordCloudLegend"></div>
-        </article>
-        <article class="panel">
-          <div class="section-heading"><span>Top 词频</span><small>RANKED WORDS</small></div>
-          <div class="chart chart-620" id="wordBarPlot"></div>
-        </article>
-      </div>
-      <div class="button-row"><button class="secondary-button" id="restoreWordFilters">恢复全量数据</button><button class="secondary-button" id="exportWordPageCsv">导出当前词频 CSV</button><button class="secondary-button" id="exportWordPagePng">导出词云 PNG</button></div>
-      <article class="panel">
-        <div class="section-heading"><span>选中词详情</span><small>WORD DETAIL</small></div>
-        <div class="network-detail" id="wordPageDetail"></div>
-      </article>
-      <article class="panel">
-        <div class="section-heading"><span>自动洞察</span><small>AUTO INSIGHTS</small></div>
-        <div class="insight-grid" id="wordPageInsights"></div>
-      </article>
-      <article class="panel">
-        <div class="section-heading"><span>诗人词频对比</span><small>POET WORD COMPARISON</small></div>
-        <div class="poet-chips" id="wordPageComparePoets"></div>
-        <div class="control-row"><label class="range-control">对比词数 <output id="wordPageCompareTopNValue">12</output><input id="wordPageCompareTopN" type="range" min="5" max="20" value="12"></label></div>
-        <div class="chart chart-500" id="wordPageCompareChart"></div>
-        <div class="network-detail" id="wordPageCompareSummary"></div>
-      </article>
-      <article class="panel">
-        <div class="section-heading"><span>时期词频趋势</span><small>PERIOD WORD TREND</small></div>
-        <div class="inline-chips" id="wordPageTrendWords"></div>
-        <div class="segmented" id="wordPageTrendMeasure"><button class="active" data-trend-measure="coverage">覆盖率</button><button data-trend-measure="per1000">每千字频次</button></div>
-        <div class="chart chart-460" id="wordPageTrendChart"></div>
-      </article>
-      <article class="panel">
-        <div class="section-heading"><span>词频表</span><small>FREQUENCY TABLE</small></div>
-        <div class="table-wrap" id="wordPageTable"></div>
-        <div class="metric-definition"><strong>口径：</strong>覆盖率 = 包含该词的作品数 / 当前作品总数；每千字频次 = 出现次数 / 当前总字数 × 1000。</div>
-      </article>
-    </section>
-    <section class="page" id="page-network">
-      <div class="control-row network-controls">
-        <div class="chip-label">意象类别 <div class="inline-chips" id="networkCategories"></div></div>
-        <label class="range-control">节点数量 <output id="networkLimitValue">24</output>
-          <input id="networkLimit" type="range" min="20" max="50" value="24">
-        </label>
-        <label class="range-control">最小共现次数 <output id="networkWeightValue">4</output>
-          <input id="networkWeight" type="range" min="1" max="8" value="4">
-        </label>
-        <div class="segmented" id="networkViewMode"><button class="active" data-view="network">网络图</button><button data-view="matrix">共现矩阵</button></div>
-      </div>
-      <article class="panel">
-        <div class="section-heading"><span>意象共现网络</span><small>IMAGE CO-OCCURRENCE NETWORK</small></div>
-        <div class="chart chart-680" id="networkGraph"></div>
-        <div class="network-detail" id="networkNodeDetail"></div>
-        <p class="note">节点大小表示意象覆盖作品数，边宽表示共现强度；仅显示 Top 15 标签，其余悬停查看。</p>
-      </article>
-      <div class="grid grid-50-50">
-        <article class="panel">
-          <div class="section-heading"><span>中心意象</span><small>CENTRAL NODES</small></div>
-          <div class="table-wrap" id="networkCentral"></div>
-        </article>
-        <article class="panel">
-          <div class="section-heading"><span>常见意象组合</span><small>CO-OCCURRENCE PAIRS</small></div>
-          <div class="table-wrap" id="networkPairs"></div>
-        </article>
-      </div>
-      <div class="button-row"><button class="secondary-button" id="exportNetworkNodes">导出中心意象 CSV</button><button class="secondary-button" id="exportNetworkPairs">导出共现组合 CSV</button></div>
-      <article class="panel">
-        <div class="section-heading"><span>意象的时间流向</span><small>TEMPORAL TREND</small></div>
-        <div class="inline-chips" id="trendImageChips"></div>
-        <div class="chart chart-430" id="trendChart"></div>
-      </article>
-      <article class="panel">
-        <div class="section-heading"><span>时期 × 意象热力图</span><small>PERIOD HEATMAP</small></div>
-        <div class="chart chart-540" id="trendHeatmap"></div>
-      </article>
-    </section>
-
-    <section class="page" id="page-ai">
-      <div class="metric-strip" id="aiMetrics"></div>
-      <p class="note" id="aiScopeNote">本页使用全量 354 首作品分析，顶部筛选不作用于聚类和相似度计算。聚类仅依据字符 TF-IDF 特征，是统计意义上的风格邻近，不代表文学价值判断。</p>
-      <article class="panel">
-        <div class="section-heading"><span>诗人风格聚类</span><small>STYLE CLUSTERS</small></div>
-        <div class="chart chart-540" id="clusterChart"></div>
-      </article>
-      <div class="cluster-cards" id="clusterCards"></div>
-
-      <div class="grid grid-38-62">
-        <article class="panel">
-          <div class="section-heading"><span>相似诗人</span><small>SIMILARITY</small></div>
-          <label class="select-label">选择诗人
-            <select id="similarPoetSelect"></select>
-          </label>
-          <div class="chart chart-390" id="similarChart"></div>
-        </article>
-        <article class="panel">
-          <div class="section-heading"><span>相似度矩阵</span><small>COSINE SIMILARITY</small></div>
-          <div class="chart chart-500" id="similarityHeatmap"></div>
-          <div class="button-row"><button class="secondary-button" id="exportSimilarity">导出相似度矩阵 CSV</button></div>
-        </article>
-      </div>
-      <article class="panel" id="poetDetail"></article>
-    </section>
-
-    <section class="page" id="page-search">
-      <label class="search-label">搜索诗题、作者、正文或意象
-        <input id="searchInput" type="search" placeholder="例如：李白 / 明月 / 孤舟 / 边塞">
-      </label>
-      <div class="button-row"><button class="secondary-button" id="clearSearch">清空搜索</button><button class="secondary-button" id="resetSearchFilters">重置筛选</button><button class="secondary-button" id="exportSearch">导出检索结果 CSV</button></div>
-      <p class="note" id="searchCount"></p>
-      <div class="button-row"><button class="secondary-button" id="showMoreSearch" hidden>显示更多</button></div>
-      <div class="search-layout">
-        <article class="panel result-panel">
-          <div class="section-heading"><span>检索结果</span><small>SEARCH RESULTS</small></div>
-          <div class="result-list" id="searchResults"></div>
-        </article>
-        <article class="panel poem-detail-panel" id="poemDetail"></article>
-      </div>
-      <article class="panel">
-        <div class="section-heading"><span>相近作品</span><small>SIMILAR POEMS</small></div>
-        <div class="nearby-grid" id="nearbyPoems"></div>
-      </article>
-    </section>
-  </main>
-
-  <footer>
-    数据来源：chinese-poetry 开源项目 · 本地离线分析 · 分析结果仅用于课程信息可视化展示
-  </footer>
 </body>
 </html>

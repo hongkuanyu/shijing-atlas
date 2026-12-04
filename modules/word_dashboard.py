@@ -146,7 +146,7 @@ def _handle_word_click(event: object) -> None:
 
 
 def _render_word_cloud(stats: pd.DataFrame, measure: str, selected_word: str) -> None:
-    """使用 WordCloud.generate + matplotlib 渲染课堂标准版词云。"""
+    """渲染课堂标准版词云。负责人：衡泽文。"""
     cloud_stats = word_cloud_data(stats, max_words=55 if len(stats) > 50 else len(stats))
     if cloud_stats.empty:
         _empty("当前筛选范围没有可展示词云。")
@@ -166,7 +166,7 @@ def _render_word_cloud(stats: pd.DataFrame, measure: str, selected_word: str) ->
     st.download_button("导出词云 PNG", png, file_name="word_cloud.png", mime="image/png", key="download_word_cloud_png")
 
 def _render_word_bar(stats: pd.DataFrame, measure: str, selected_word: str, top_n: int) -> None:
-    """渲染与词云共享数据的 Top 词频横向柱状图。"""
+    """渲染词频排序柱状图。负责人：洪宽煜。"""
     top = stats.head(top_n).sort_values("score")
     if top.empty:
         _empty("当前筛选范围没有可展示词频。")
