@@ -26,7 +26,7 @@
 - 余弦相似度推荐相似诗人与相似诗词；
 - 意象共现网络、中心意象与常见组合；
 - 初唐、盛唐、中唐、晚唐的意象覆盖率趋势；
-- 五个可交互页面与本地 CSV 缓存，断网仍可演示。
+- 六个可交互页面与本地 CSV 缓存，断网仍可演示。
 
 ## 2. 快速启动
 
@@ -91,10 +91,19 @@ python -m modules.pipeline --recollect
 - 意象在不同时期的覆盖率折线图；
 - 时期 × 意象热力图。
 
+### 词频与词云
+
+- jieba 分词、意象自定义词典和停用词过滤；
+- 出现次数、覆盖作品数、每千字频次三种排序口径；
+- 可点击、可悬停、按类别着色的交互式词云；
+- 词云与 Top 词频柱状图共享选中词状态；
+- 选中词详情、代表诗词和常见共现词；
+- 两位或三位诗人的词频对比；
+- 初唐至晚唐的词频趋势和样本量提示；
+- 自动洞察、CSV 导出和 PNG 导出。
 ### AI 风格分析
 
 - 诗人字符 TF-IDF 特征；
-- jieba 词频统计、Top N 高频词、词云与每千字频次；
 - K-Means 风格聚类与 PCA 二维投影；
 - 聚类代表诗人、意象和文本特征；
 - 诗人余弦相似度矩阵与近邻推荐；
@@ -129,7 +138,10 @@ modules/analyzer.py         TF-IDF、K-Means、PCA、相似度、共现网络、
 data/clean/*.csv            Streamlit 离线读取与交互展示
         │
         ▼
-modules/dashboard.py        五个可视化页面
+modules/dashboard.py        页面路由与总览、意象、对比、AI、检索
+modules/word_dashboard.py   词频与词云核心页面
+modules/word_analysis.py    词频统计与洞察
+modules/wordcloud_service.py 交互词云布局与 PNG 导出
 ```
 
 ## 6. 目录结构

@@ -1,4 +1,4 @@
-"""Streamlit 交互界面：五个页面与统一视觉系统。"""
+"""Streamlit 交互界面：六个页面与统一视觉系统。"""
 
 from __future__ import annotations
 
@@ -31,6 +31,7 @@ from modules.analysis_utils import (
     poet_image_cosine,
 )
 from modules.analyzer import recommend_poems
+from modules.word_dashboard import render_word_frequency_page
 from modules.config import (
     BLUE,
     CATEGORY_COLORS,
@@ -62,7 +63,7 @@ from modules.config import (
     THEME_ORDER,
 )
 
-PAGES = ["数据总览", "诗人对比", "意象图谱", "AI 风格分析", "诗词检索"]
+PAGES = ["数据总览", "词频与词云", "意象图谱", "诗人对比", "AI 风格分析", "诗词检索"]
 PLOT_CONFIG = {"displayModeBar": False, "responsive": True}
 
 
@@ -298,7 +299,11 @@ def _css() -> str:
     .network-detail { padding: .85rem 1rem; margin: .5rem 0 .8rem; border: 1px solid rgba(31,29,26,.14); background: rgba(255,255,255,.3); }
     .network-detail strong { color: var(--cinnabar); }
     .metric-definition { margin-top: .55rem; color: #5f574d; font-size: .78rem; line-height: 1.8; }
-    @media (max-width: 980px) { .insight-grid { grid-template-columns: 1fr; } }    @media (max-width: 760px) {
+    @media (max-width: 980px) { .insight-grid { grid-template-columns: 1fr; } }    .word-legend { display: flex; flex-wrap: wrap; gap: .35rem; margin: .15rem 0 .55rem; }
+    .word-detail-head { display: flex; align-items: center; gap: .7rem; margin: .55rem 0 .75rem; padding: .65rem .8rem; border: 1px solid rgba(31,29,26,.14); background: rgba(255,255,255,.28); }
+    .word-detail-head strong { font-size: 1.25rem; color: var(--cinnabar); }
+    div[data-testid="stMetric"] { padding: .55rem .7rem; border-left: 2px solid var(--gold); background: rgba(255,255,255,.24); }
+    div[data-testid="stMetricLabel"] { color: #5f574d; }    @media (max-width: 760px) {
       .hero { grid-template-columns: 62px 1fr; padding: 1rem; }
       .seal { width: 54px; height: 54px; font-size: 1.55rem; }
       .hero-verse { display: none; }
@@ -1037,7 +1042,7 @@ def _ai_analysis(data: dict[str, pd.DataFrame], filtered: pd.DataFrame) -> None:
         ]
     )
     _note(
-        f"本页使用全量 {len(full_poems)} 首作品分析，顶部筛选不作用于聚类、相似度和词频统计。"
+        f"本页使用全量 {len(full_poems)} 首作品分析，顶部筛选不作用于聚类和相似度计算。"
         "聚类仅依据字符 TF-IDF 特征，是统计意义上的风格邻近，不代表文学价值判断。"
     )
 
@@ -1076,57 +1081,6 @@ def _ai_analysis(data: dict[str, pd.DataFrame], filtered: pd.DataFrame) -> None:
         for row in clusters.itertuples(index=False)
     )
     st.markdown(f'<div class="poet-card-grid">{cards}</div>', unsafe_allow_html=True)
-
-    _section("词频统计", "WORD FREQUENCY · FULL DATASET")
-    word_controls = st.columns([2, 1])
-    top_word_count = word_controls[0].slider("显示词数", 10, 30, 20, key="word_top_n")
-    word_measure = word_controls[1].radio("统计口径", ["出现次数", "每千字频次"], horizontal=True, key="word_measure")
-    poem_word = data["poem_word"][data["poem_word"]["poem_id"].isin(set(full_poems["poem_id"]))].copy()
-    if poem_word.empty:
-        _empty_state("全量作品中暂无可统计词频。")
-    else:
-        word_stats = (
-            poem_word.groupby("word", observed=True)
-            .agg(出现次数=("count", "sum"), 覆盖作品=("poem_id", "nunique"))
-            .reset_index()
-        )
-        if word_measure == "每千字频次":
-            total_chars = max(float(full_poems["char_count"].sum()), 1.0)
-            word_stats["频次"] = word_stats["出现次数"] / total_chars * 1000
-            x_title = "每千字出现次数"
-        else:
-            word_stats["频次"] = word_stats["出现次数"].astype(float)
-            x_title = "出现次数"
-        word_stats = word_stats.sort_values(["频次", "覆盖作品"], ascending=False).head(top_word_count)
-        left_word, right_word = st.columns([1.45, 1])
-        with left_word:
-            plot_stats = word_stats.sort_values("频次")
-            words_fig = go.Figure(
-                go.Bar(
-                    x=plot_stats["频次"],
-                    y=plot_stats["word"],
-                    orientation="h",
-                    marker={"color": "rgba(100,112,92,.8)", "line": {"color": MOSS, "width": 0.4}},
-                    customdata=plot_stats[["出现次数", "覆盖作品"]].values,
-                    hovertemplate="%{y}<br>%{x:.2f} " + x_title + "<br>总次数 %{customdata[0]}<br>覆盖 %{customdata[1]} 首<extra></extra>",
-                )
-            )
-            words_fig.update_layout(title=f"高频词 Top {top_word_count}", xaxis_title=x_title)
-            _plot_layout(words_fig, 590, False)
-            st.plotly_chart(words_fig, use_container_width=True, config=PLOT_CONFIG)
-        with right_word:
-            frequencies = word_stats.set_index("word")["出现次数"].astype(int).to_dict()
-            cloud_bytes = _wordcloud_bytes(frequencies)
-            if cloud_bytes:
-                st.image(cloud_bytes, use_container_width=True)
-            st.dataframe(
-                word_stats[["word", "出现次数", "覆盖作品", "频次"]].rename(columns={"word": "词语", "频次": "统计值"}).round(2),
-                use_container_width=True,
-                hide_index=True,
-                height=490,
-            )
-        _note("词频由 jieba 分词并结合意象自定义词典统计；单字词仅保留预设核心意象，常见虚词已过滤。")
-        _download_csv(word_stats, "导出全量词频 CSV", "word_frequency.csv", "download_ai_word_frequency")
 
     left, right = st.columns([1, 1.35])
     with left:
@@ -1368,10 +1322,12 @@ def render() -> None:
         return
     if page == "数据总览":
         _overview(data, filtered)
-    elif page == "诗人对比":
-        _compare(data, filtered)
+    elif page == "词频与词云":
+        render_word_frequency_page(data, filtered)
     elif page == "意象图谱":
         _image_network(data, filtered)
+    elif page == "诗人对比":
+        _compare(data, filtered)
     elif page == "AI 风格分析":
         _ai_analysis(data, filtered)
     else:

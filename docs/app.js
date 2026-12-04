@@ -26,6 +26,18 @@ const state = {
   trendImages: [],
   wordTopN: 20,
   wordMode: "count",
+  wordPageMeasure: "poem",
+  wordPageImageOnly: true,
+  wordPageSortDesc: true,
+  wordPageTopN: 20,
+  wordPageQuery: "",
+  wordPageScope: "current",
+  wordPageScopeValue: null,
+  selectedWord: null,
+  wordTrendMeasure: "coverage",
+  wordTrendWords: [],
+  wordCompareTopN: 12,
+  wordComparePoets: [],
   overviewAuthor: null,
   selectedPoemId: null,
   searchQuery: "",
@@ -47,8 +59,9 @@ async function init() {
     initSearch();
     initTrendControls();
     initAiControls();
+    initWordPage();
     const hashPage = location.hash.replace("#", "");
-    if (["overview", "compare", "network", "ai", "search"].includes(hashPage)) {
+    if (["overview", "words", "network", "compare", "ai", "search"].includes(hashPage)) {
       state.page = hashPage;
     }
     syncNav();
@@ -56,7 +69,7 @@ async function init() {
     document.getElementById("loading").classList.add("hidden");
     window.addEventListener("hashchange", () => {
       const page = location.hash.replace("#", "");
-      if (["overview", "compare", "network", "ai", "search"].includes(page) && page !== state.page) {
+      if (["overview", "words", "network", "compare", "ai", "search"].includes(page) && page !== state.page) {
         state.page = page;
         syncNav();
         renderPage();
@@ -213,6 +226,7 @@ function renderPage() {
   if (state.page === "overview") renderOverview();
   if (state.page === "compare") renderCompare();
   if (state.page === "network") renderNetwork();
+  if (state.page === "words") renderWordPage();
   if (state.page === "ai") renderAi();
   if (state.page === "search") renderSearch();
 }
@@ -791,22 +805,8 @@ function initAiControls() {
     select.insertAdjacentHTML("beforeend", `<option value="${escapeHtml(poet.author)}">${escapeHtml(poet.author)}</option>`);
   });
   select.addEventListener("change", renderAi);
-  document.getElementById("wordTopN").addEventListener("input", (event) => {
-    state.wordTopN = Number(event.target.value);
-    document.getElementById("wordTopNValue").textContent = state.wordTopN;
-    renderWordFrequency();
-  });
-  document.querySelectorAll("#wordMode button").forEach((button) => {
-    button.addEventListener("click", () => {
-      state.wordMode = button.dataset.mode;
-      document.querySelectorAll("#wordMode button").forEach((item) => item.classList.toggle("active", item === button));
-      renderWordFrequency();
-    });
-  });
 }
-
 function renderAi() {
-  renderWordFrequency();
   renderMetricStrip("aiMetrics", [
     [fmt(DATA.poets.length), "聚类诗人"],
     [fmt(DATA.clusters.length), "风格聚类"],
@@ -936,6 +936,374 @@ function renderWordFrequency() {
     <table><thead><tr><th>排名</th><th>词语</th><th>出现次数</th><th>覆盖作品</th><th>统计值</th></tr></thead>
     <tbody>${top.map((item, index) => `<tr><td>${index + 1}</td><td>${escapeHtml(item.name)}</td><td>${item.count}</td><td>${item.poems}</td><td>${item.value.toFixed(2)}</td></tr>`).join("")}</tbody></table>`;
   document.getElementById("exportWordFrequency").onclick = () => downloadCsv("word_frequency.csv", top.map((item) => ({ 词语: item.name, 出现次数: item.count, 覆盖作品: item.poems, 统计值: item.value.toFixed(2) })));
+}
+
+function initWordPage() {
+  document.querySelectorAll("#wordPageMeasure button").forEach((button) => {
+    button.addEventListener("click", () => {
+      state.wordPageMeasure = button.dataset.measure;
+      document.querySelectorAll("#wordPageMeasure button").forEach((item) => item.classList.toggle("active", item === button));
+      renderWordPage();
+    });
+  });
+  document.getElementById("wordPageImageOnly").addEventListener("change", (event) => {
+    state.wordPageImageOnly = event.target.checked;
+    renderWordPage();
+  });
+  document.querySelectorAll("#wordPageSort button").forEach((button) => {
+    button.addEventListener("click", () => {
+      state.wordPageSortDesc = button.dataset.sort === "desc";
+      document.querySelectorAll("#wordPageSort button").forEach((item) => item.classList.toggle("active", item === button));
+      renderWordPage();
+    });
+  });
+  document.getElementById("wordPageTopN").addEventListener("input", (event) => {
+    state.wordPageTopN = Number(event.target.value);
+    document.getElementById("wordPageTopNValue").textContent = state.wordPageTopN;
+    renderWordPage();
+  });
+  document.getElementById("wordPageQuery").addEventListener("input", (event) => {
+    state.wordPageQuery = event.target.value.trim();
+    renderWordPage();
+  });
+  document.querySelectorAll("#wordPageScope button").forEach((button) => {
+    button.addEventListener("click", () => {
+      state.wordPageScope = button.dataset.scope;
+      state.wordPageScopeValue = null;
+      document.querySelectorAll("#wordPageScope button").forEach((item) => item.classList.toggle("active", item === button));
+      renderWordPage();
+    });
+  });
+  document.getElementById("wordScopeValue").addEventListener("change", (event) => {
+    state.wordPageScopeValue = event.target.value;
+    renderWordPage();
+  });
+  document.getElementById("restoreWordFilters").addEventListener("click", () => {
+    state.filters = { dynasty: "全部", period: "全部", author: "全部", theme: "全部" };
+    document.getElementById("filterDynasty").value = "全部";
+    document.getElementById("filterPeriod").value = "全部";
+    document.getElementById("filterAuthor").value = "全部";
+    document.getElementById("filterTheme").value = "全部";
+    state.wordPageScope = "current";
+    state.wordPageScopeValue = null;
+    state.selectedWord = null;
+    state.wordPageQuery = "";
+    state.wordTrendWords = [];
+    state.wordComparePoets = [];
+    document.getElementById("wordPageQuery").value = "";
+    document.querySelectorAll("#wordPageScope button").forEach((item) => item.classList.toggle("active", item.dataset.scope === "current"));
+    renderPage();
+  });
+  document.querySelectorAll("#wordPageTrendMeasure button").forEach((button) => {
+    button.addEventListener("click", () => {
+      state.wordTrendMeasure = button.dataset.trendMeasure;
+      document.querySelectorAll("#wordPageTrendMeasure button").forEach((item) => item.classList.toggle("active", item === button));
+      renderWordPage();
+    });
+  });
+  document.getElementById("wordPageCompareTopN").addEventListener("input", (event) => {
+    state.wordCompareTopN = Number(event.target.value);
+    document.getElementById("wordPageCompareTopNValue").textContent = state.wordCompareTopN;
+    renderWordPage();
+  });
+}
+
+function wordCategory(word) {
+  const item = DATA.images.find((image) => image.name === word);
+  return item?.category || "一般词语";
+}
+
+function wordScopePoems() {
+  const base = filteredPoems();
+  const select = document.getElementById("wordScopeValue");
+  if (state.wordPageScope === "current" || !base.length) {
+    select.closest("label").style.display = "none";
+    select.innerHTML = "";
+    return base;
+  }
+  const values = state.wordPageScope === "poet"
+    ? [...new Set(base.map((poem) => poem.author))].sort((a, b) => a.localeCompare(b, "zh-Hans-CN"))
+    : DATA.periods.filter((period) => base.some((poem) => poem.period === period));
+  select.closest("label").style.display = "";
+  if (!values.includes(state.wordPageScopeValue)) state.wordPageScopeValue = values[0] || null;
+  select.innerHTML = values.map((value) => `<option value="${escapeHtml(value)}" ${value === state.wordPageScopeValue ? "selected" : ""}>${escapeHtml(value)}</option>`).join("");
+  if (!state.wordPageScopeValue) return base;
+  return state.wordPageScope === "poet"
+    ? base.filter((poem) => poem.author === state.wordPageScopeValue)
+    : base.filter((poem) => poem.period === state.wordPageScopeValue);
+}
+
+function buildWordPageStats(poems, measure, imageOnly, query, sortDesc) {
+  const signature = `word-stats:${poems.map((poem) => poem.poem_id).join(",")}:${measure}:${imageOnly}:${query}:${sortDesc}`;
+  return cacheValue(signature, () => {
+    const totalPoems = new Set(poems.map((poem) => poem.poem_id)).size || 1;
+    const totalChars = poems.reduce((sum, poem) => sum + poem.char_count, 0) || 1;
+    const map = new Map();
+    for (const poem of poems) {
+      for (const word of poem.words || []) {
+        if (imageOnly && wordCategory(word.name) === "一般词语") continue;
+        if (query && !word.name.includes(query)) continue;
+        const current = map.get(word.name) || { name: word.name, count: 0, poemIds: new Set(), category: wordCategory(word.name) };
+        current.count += word.count;
+        current.poemIds.add(poem.poem_id);
+        map.set(word.name, current);
+      }
+    }
+    const rows = [...map.values()].map((item) => ({
+      name: item.name,
+      count: item.count,
+      poems: item.poemIds.size,
+      coverage: item.poemIds.size / totalPoems,
+      per1000: item.count / totalChars * 1000,
+      category: item.category,
+    }));
+    rows.sort((a, b) => {
+      const av = measure === "count" ? a.count : measure === "poem" ? a.poems : a.per1000;
+      const bv = measure === "count" ? b.count : measure === "poem" ? b.poems : b.per1000;
+      return sortDesc ? bv - av || b.count - a.count : av - bv || a.count - b.count;
+    });
+    rows.forEach((row, index) => {
+      row.rank = index + 1;
+      row.score = row[measure === "count" ? "count" : measure === "poem" ? "poems" : "per1000"];
+    });
+    return rows;
+  });
+}
+
+function renderWordPage() {
+  const base = filteredPoems();
+  if (!base.length) {
+    ["wordCloudPlot", "wordBarPlot", "wordPageTable", "wordPageCompareChart", "wordPageTrendChart"].forEach((id) => showEmptyState(id, "当前筛选没有作品，请恢复全量数据。"));
+    document.getElementById("wordPageMetrics").innerHTML = "";
+    document.getElementById("wordPageDetail").innerHTML = "";
+    document.getElementById("wordPageInsights").innerHTML = "";
+    return;
+  }
+  const poems = wordScopePoems();
+  const stats = buildWordPageStats(poems, state.wordPageMeasure, state.wordPageImageOnly, state.wordPageQuery, state.wordPageSortDesc);
+  const totalWords = poems.reduce((sum, poem) => sum + (poem.words || []).reduce((sub, word) => sub + word.count, 0), 0);
+  const uniqueWords = new Set(poems.flatMap((poem) => (poem.words || []).map((word) => word.name))).size;
+  const imageWords = new Set(poems.flatMap((poem) => (poem.words || []).map((word) => word.name).filter((word) => wordCategory(word) !== "一般词语"))).size;
+  const topCoverage = [...stats].sort((a, b) => b.coverage - a.coverage)[0];
+  renderMetricStrip("wordPageMetrics", [
+    [fmt(poems.length), "诗词数量"],
+    [fmt(new Set(poems.map((poem) => poem.author)).size), "诗人数量"],
+    [fmt(totalWords), "总词数"],
+    [fmt(uniqueWords), "独立词数"],
+    [fmt(imageWords), "意象词数"],
+    [topCoverage?.name || "—", "最高覆盖率"],
+  ]);
+  if (!stats.length) {
+    showEmptyState("wordCloudPlot", "当前筛选或词表中没有匹配词语。");
+    showEmptyState("wordBarPlot", "当前筛选或词表中没有匹配词语。");
+    document.getElementById("wordPageDetail").innerHTML = "";
+    document.getElementById("wordPageInsights").innerHTML = "";
+    document.getElementById("wordPageTable").innerHTML = "";
+    return;
+  }
+  if (!stats.some((row) => row.name === state.selectedWord)) state.selectedWord = stats[0].name;
+  document.getElementById("exportWordPageCsv").onclick = () => downloadCsv("word_frequency_filtered.csv", stats.map((row) => ({ 排名: row.rank, 词语: row.name, 出现次数: row.count, 覆盖作品数: row.poems, 覆盖率: row.coverage.toFixed(4), 每千字频次: row.per1000.toFixed(4), 类别: row.category })));
+  renderWordCloudPlot(stats);
+  renderWordBarPlot(stats);
+  renderWordPageDetail(stats, poems);
+  renderWordPageInsights(stats, poems);
+  renderWordCompare(poems);
+  renderWordTrend(stats, poems);
+  document.getElementById("wordPageTable").innerHTML = `<table><thead><tr><th>排名</th><th>词语</th><th>出现次数</th><th>覆盖作品数</th><th>覆盖率</th><th>每千字频次</th><th>类别</th></tr></thead><tbody>${stats.slice(0, state.wordPageTopN).map((row) => `<tr class="clickable" data-word="${escapeHtml(row.name)}"><td>${row.rank}</td><td>${escapeHtml(row.name)}</td><td>${row.count}</td><td>${row.poems}</td><td>${(row.coverage * 100).toFixed(1)}%</td><td>${row.per1000.toFixed(2)}</td><td>${escapeHtml(row.category)}</td></tr>`).join("")}</tbody></table>`;
+  document.querySelectorAll("#wordPageTable tr[data-word]").forEach((row) => row.addEventListener("click", () => { state.selectedWord = row.dataset.word; renderWordPage(); }));
+}
+function renderWordCloudPlot(stats) {
+  const cloudStats = stats.slice(0, 70);
+  const groups = new Map();
+  cloudStats.forEach((row, index) => {
+    const angle = index * 2.399963229728653;
+    const radius = Math.sqrt((index + 0.5) / Math.max(cloudStats.length, 1)) * 0.42;
+    row.x = 0.5 + Math.cos(angle) * radius;
+    row.y = 0.5 + Math.sin(angle) * radius;
+    row.font = Math.max(12, 44 - Math.min(index, 65) * 0.48) + (row.name === state.selectedWord ? 4 : 0);
+    if (!groups.has(row.category)) groups.set(row.category, []);
+    groups.get(row.category).push(row);
+  });
+  const traces = [...groups.entries()].map(([category, rows]) => ({
+    type: "scatter",
+    mode: "text",
+    x: rows.map((row) => row.x),
+    y: rows.map((row) => row.y),
+    text: rows.map((row) => row.name),
+    name: category,
+    textfont: {
+      size: rows.map((row) => row.font),
+      color: rows.map((row) => row.name === state.selectedWord ? CINNABAR : categoryColor(category)),
+    },
+    customdata: rows.map((row) => [row.name, row.count, row.poems, row.coverage, row.per1000, row.category]),
+    hovertemplate: "<b>%{customdata[0]}</b><br>出现 %{customdata[1]} 次<br>覆盖 %{customdata[2]} 首<br>覆盖率 %{customdata[3]:.1%}<br>每千字 %{customdata[4]:.2f}<br>%{customdata[5]}<extra></extra>",
+  }));
+  drawChart("wordCloudPlot", traces, baseLayout("交互式词云 · 点击词语查看详情", {
+    xaxis: { visible: false, range: [0, 1] },
+    yaxis: { visible: false, range: [0, 1], scaleanchor: "x" },
+    showlegend: true,
+  }));
+  const chart = document.getElementById("wordCloudPlot");
+  chart.removeAllListeners?.("plotly_click");
+  chart.on("plotly_click", (event) => {
+    state.selectedWord = event.points[0]?.customdata?.[0] || null;
+    renderWordPage();
+  });
+  document.getElementById("wordCloudLegend").innerHTML = [...groups.keys()].map((category) => `<span class="image-chip" style="border-color:${categoryColor(category)};color:${categoryColor(category)}">${escapeHtml(category)}</span>`).join("");
+  document.getElementById("exportWordPagePng").onclick = () => Plotly.downloadImage(chart, { format: "png", filename: "word_cloud", width: 1200, height: 700, scale: 2 });
+}
+
+function renderWordBarPlot(stats) {
+  const top = stats.slice(0, state.wordPageTopN).slice().reverse();
+  drawChart("wordBarPlot", [{
+    type: "bar",
+    orientation: "h",
+    x: top.map((row) => row.score),
+    y: top.map((row) => row.name),
+    marker: { color: top.map((row) => row.name === state.selectedWord ? CINNABAR : categoryColor(row.category)) },
+    text: top.map((row) => `${row.rank}. ${row.score.toFixed(2)}`),
+    textposition: "outside",
+    cliponaxis: false,
+    customdata: top.map((row) => [row.name, row.count, row.poems, row.coverage, row.per1000, row.category]),
+    hovertemplate: "<b>%{customdata[0]}</b><br>出现 %{customdata[1]} 次<br>覆盖 %{customdata[2]} 首<br>覆盖率 %{customdata[3]:.1%}<br>每千字 %{customdata[4]:.2f}<br>%{customdata[5]}<extra></extra>",
+  }], baseLayout(`Top ${state.wordPageTopN} · ${{ count: "出现次数", poem: "覆盖作品数", per1000: "每千字频次" }[state.wordPageMeasure]}`, {
+    showlegend: false,
+    margin: { l: 78, r: 60, t: 48, b: 45 },
+  }));
+  const chart = document.getElementById("wordBarPlot");
+  chart.removeAllListeners?.("plotly_click");
+  chart.on("plotly_click", (event) => {
+    state.selectedWord = event.points[0]?.customdata?.[0] || null;
+    renderWordPage();
+  });
+}
+
+function renderWordPageDetail(stats, poems) {
+  const row = stats.find((item) => item.name === state.selectedWord);
+  if (!row) return;
+  const wordPoems = poems.filter((poem) => (poem.words || []).some((word) => word.name === row.name));
+  const cooccurrence = new Map();
+  wordPoems.forEach((poem) => {
+    [...new Set((poem.words || []).map((word) => word.name))]
+      .filter((word) => word !== row.name)
+      .forEach((word) => cooccurrence.set(word, (cooccurrence.get(word) || 0) + 1));
+  });
+  const coRows = [...cooccurrence.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  document.getElementById("wordPageDetail").innerHTML = `<strong>${escapeHtml(row.name)}</strong> · ${escapeHtml(row.category)}<br>出现 ${row.count} 次，覆盖 ${row.poems} 首，覆盖率 ${(row.coverage * 100).toFixed(1)}%，每千字频次 ${row.per1000.toFixed(2)}。<br><br><strong>代表诗词</strong><br>${wordPoems.slice(0, 5).map((poem) => `${escapeHtml(poem.title)}（${escapeHtml(poem.author)}）`).join(" / ")}<br><br><strong>常见共现词</strong><br>${coRows.map(([word, count]) => `${escapeHtml(word)}（${count} 首）`).join(" / ") || "暂无"}`;
+}
+
+function renderWordPageInsights(stats, poems) {
+  const top = [...stats].sort((a, b) => b.coverage - a.coverage)[0];
+  const imageTotal = stats.filter((row) => row.category !== "一般词语").reduce((sum, row) => sum + row.count, 0) || 1;
+  const naturalShare = stats.filter((row) => row.category === "自然").reduce((sum, row) => sum + row.count, 0) / imageTotal;
+  const wordPoems = poems.filter((poem) => (poem.words || []).some((word) => word.name === top.name));
+  const co = new Map();
+  wordPoems.forEach((poem) => {
+    [...new Set((poem.words || []).map((word) => word.name))]
+      .filter((word) => word !== top.name)
+      .forEach((word) => co.set(word, (co.get(word) || 0) + 1));
+  });
+  const topCo = [...co.entries()].sort((a, b) => b[1] - a[1])[0];
+  const insights = [
+    ["覆盖率最高的词", `${top.name}覆盖 ${top.poems} 首作品，覆盖率为 ${(top.coverage * 100).toFixed(1)}%。`],
+    ["自然类意象占比", `自然类意象词占当前词频总次数的 ${(naturalShare * 100).toFixed(1)}%。`],
+    topCo ? ["常见共现组合", `${top.name}与${topCo[0]}在 ${topCo[1]} 首作品中共同出现。`] : ["常见共现组合", "当前样本没有稳定共现组合。"],
+  ];
+  document.getElementById("wordPageInsights").innerHTML = insights.map(([title, text]) => `<div class="insight-card"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(text)}</span></div>`).join("");
+}
+function renderWordCompare(poems) {
+  const authors = [...new Set(poems.map((poem) => poem.author))];
+  const chips = document.getElementById("wordPageComparePoets");
+  if (authors.length < 2) {
+    chips.innerHTML = "";
+    showEmptyState("wordPageCompareChart", "至少需要两位诗人才能进行词频对比。");
+    return;
+  }
+  state.wordComparePoets = state.wordComparePoets.filter((author) => authors.includes(author));
+  if (state.wordComparePoets.length < 2) {
+    state.wordComparePoets = [...authors]
+      .sort((a, b) => poems.filter((poem) => poem.author === b).length - poems.filter((poem) => poem.author === a).length)
+      .slice(0, 3);
+  }
+  chips.innerHTML = authors.sort((a, b) => a.localeCompare(b, "zh-Hans-CN")).map((author) => `<button class="poet-chip ${state.wordComparePoets.includes(author) ? "active" : ""}" data-author="${escapeHtml(author)}">${escapeHtml(author)}</button>`).join("");
+  chips.querySelectorAll("button").forEach((button) => button.addEventListener("click", () => {
+    const author = button.dataset.author;
+    if (state.wordComparePoets.includes(author)) {
+      if (state.wordComparePoets.length > 2) state.wordComparePoets = state.wordComparePoets.filter((item) => item !== author);
+    } else if (state.wordComparePoets.length < 3) {
+      state.wordComparePoets.push(author);
+    }
+    renderWordPage();
+  }));
+  const longRows = [];
+  const sets = new Map();
+  for (const author of state.wordComparePoets) {
+    const authorPoems = poems.filter((poem) => poem.author === author);
+    const rows = buildWordPageStats(authorPoems, state.wordPageMeasure, true, "", true).slice(0, state.wordCompareTopN);
+    sets.set(author, new Set(rows.map((row) => row.name)));
+    rows.forEach((row) => longRows.push({ author, ...row }));
+  }
+  const words = [...new Set(longRows.map((row) => row.name))];
+  const fig = state.wordComparePoets.map((author, index) => ({
+    type: "bar",
+    orientation: "h",
+    name: author,
+    y: words,
+    x: words.map((word) => longRows.find((row) => row.author === author && row.name === word)?.score || 0),
+    marker_color: POET_COLORS[index % POET_COLORS.length],
+    hovertemplate: `${escapeHtml(author)}<br>%{y}：%{x:.2f}<extra></extra>`,
+  }));
+  drawChart("wordPageCompareChart", fig, baseLayout("诗人词频对比", { barmode: "group" }));
+  const common = [...sets.get(state.wordComparePoets[0])].filter((word) => state.wordComparePoets.slice(1).every((author) => sets.get(author).has(word)));
+  document.getElementById("wordPageCompareSummary").innerHTML = `<strong>共同高频词</strong>：${common.length ? common.map(escapeHtml).join(" / ") : "无"}<br>` + state.wordComparePoets.map((author) => {
+    const others = new Set(state.wordComparePoets.filter((item) => item !== author).flatMap((item) => [...sets.get(item)]));
+    const unique = [...sets.get(author)].filter((word) => !others.has(word));
+    return `<strong>${escapeHtml(author)}独有词</strong>：${unique.length ? unique.map(escapeHtml).join(" / ") : "无"}`;
+  }).join("<br>");
+}
+
+function renderWordTrend(stats, poems) {
+  const available = stats.slice(0, 15).map((row) => row.name);
+  state.wordTrendWords = state.wordTrendWords.filter((word) => available.includes(word));
+  if (!state.wordTrendWords.length) {
+    state.wordTrendWords = [state.selectedWord, ...available.filter((word) => word !== state.selectedWord)].slice(0, 3).filter(Boolean);
+  }
+  const chips = document.getElementById("wordPageTrendWords");
+  chips.innerHTML = available.map((word) => `<button class="image-chip ${state.wordTrendWords.includes(word) ? "active" : ""}" data-word="${escapeHtml(word)}">${escapeHtml(word)}</button>`).join("");
+  chips.querySelectorAll("button").forEach((button) => button.addEventListener("click", () => {
+    const word = button.dataset.word;
+    if (state.wordTrendWords.includes(word)) {
+      if (state.wordTrendWords.length > 1) state.wordTrendWords = state.wordTrendWords.filter((item) => item !== word);
+    } else if (state.wordTrendWords.length < 6) {
+      state.wordTrendWords.push(word);
+    }
+    renderWordPage();
+  }));
+  const traces = state.wordTrendWords.map((word, index) => {
+    const values = DATA.periods.map((period) => {
+      const periodPoems = poems.filter((poem) => poem.period === period);
+      const containing = periodPoems.filter((poem) => (poem.words || []).some((item) => item.name === word));
+      const totalChars = periodPoems.reduce((sum, poem) => sum + poem.char_count, 0) || 1;
+      const count = containing.reduce((sum, poem) => sum + (poem.words.find((item) => item.name === word)?.count || 0), 0);
+      return {
+        label: `${period} n=${periodPoems.length}`,
+        value: state.wordTrendMeasure === "coverage" ? containing.length / Math.max(periodPoems.length, 1) * 100 : count / totalChars * 1000,
+      };
+    });
+    return {
+      type: "scatter",
+      mode: "lines+markers",
+      name: word,
+      x: values.map((item) => item.label),
+      y: values.map((item) => item.value),
+      line: { color: POET_COLORS[index % POET_COLORS.length], width: 2.2 },
+      marker: { size: 7 },
+      hovertemplate: `${escapeHtml(word)}<br>%{x}<br>%{y:.2f}<extra></extra>`,
+    };
+  });
+  drawChart("wordPageTrendChart", traces, baseLayout(state.wordTrendMeasure === "coverage" ? "时期词频覆盖率" : "时期每千字频次", {
+    yaxis: { title: state.wordTrendMeasure === "coverage" ? "覆盖率 %" : "每千字频次" },
+  }));
 }
 
 function initSearch() {

@@ -15,6 +15,12 @@ from modules.analysis_utils import (
 )
 
 
+from modules.word_analysis import (
+    build_word_stats,
+    word_cloud_data,
+    word_detail,
+)
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "clean"
 
@@ -116,3 +122,59 @@ def test_cluster_semantics_and_pca_variance() -> None:
     assert clusters["cluster_subtitle"].fillna("").str.len().gt(0).all()
     assert len(variance) == 2
     assert 0 < variance["explained_variance_ratio"].sum() <= 1.0001
+def _load_word_frames():
+    poems = pd.read_csv(DATA / "poems.csv", encoding="utf-8-sig")
+    images = pd.read_csv(DATA / "images.csv", encoding="utf-8-sig")
+    poem_word = pd.read_csv(DATA / "poem_word_frequency.csv", encoding="utf-8-sig")
+    return poems, images, poem_word
+
+
+def test_word_measure_formulas() -> None:
+    poems, images, poem_word = _load_word_frames()
+    filtered = filter_poems(poems, period="盛唐")
+    count_stats = build_word_stats(filtered, poem_word, images, measure="count", image_only=True, limit=None)
+    poem_stats = build_word_stats(filtered, poem_word, images, measure="poem", image_only=True, limit=None)
+    rate_stats = build_word_stats(filtered, poem_word, images, measure="per1000", image_only=True, limit=None)
+    total_chars = max(float(filtered["char_count"].sum()), 1.0)
+    total_poems = filtered["poem_id"].nunique()
+    for frame in (count_stats, poem_stats, rate_stats):
+        assert not frame.empty
+        assert frame["coverage_rate"].between(0, 1).all()
+        expected_rates = frame["poem_count"] / total_poems
+        assert (frame["coverage_rate"] - expected_rates).abs().max() < 1e-12
+    expected_per_1000 = count_stats["count"] / total_chars * 1000
+    assert (count_stats["per_1000"] - expected_per_1000).abs().max() < 1e-9
+
+
+def test_word_stats_change_with_filter() -> None:
+    poems, images, poem_word = _load_word_frames()
+    libai = build_word_stats(filter_poems(poems, author="李白"), poem_word, images, measure="poem", limit=None)
+    dufu = build_word_stats(filter_poems(poems, author="杜甫"), poem_word, images, measure="poem", limit=None)
+    assert not libai.empty and not dufu.empty
+    assert libai.iloc[0]["word"] != dufu.iloc[0]["word"] or libai.iloc[0]["poem_count"] != dufu.iloc[0]["poem_count"]
+
+
+def test_word_cloud_and_bar_share_top_data() -> None:
+    poems, images, poem_word = _load_word_frames()
+    stats = build_word_stats(poems, poem_word, images, measure="per1000", image_only=True, limit=20)
+    cloud = word_cloud_data(stats, max_words=70)
+    assert stats.iloc[0]["word"] == cloud.iloc[0]["word"]
+    assert cloud["word"].tolist()[:20] == stats["word"].tolist()[:20]
+
+
+def test_word_empty_state() -> None:
+    poems, images, poem_word = _load_word_frames()
+    empty_poems = filter_poems(poems, author="不存在的诗人")
+    stats = build_word_stats(empty_poems, poem_word, images, measure="poem")
+    assert stats.empty
+    assert word_cloud_data(stats).empty
+
+
+def test_word_detail_returns_poems_and_cooccurrence() -> None:
+    poems, images, poem_word = _load_word_frames()
+    stats = build_word_stats(poems, poem_word, images, measure="poem", image_only=True, limit=1)
+    word = stats.iloc[0]["word"]
+    detail = word_detail(word, poems, poem_word, images, limit=5)
+    assert detail["stats"]["word"] == word
+    assert 0 < len(detail["poems"]) <= 5
+    assert not detail["cooccurring"].empty
