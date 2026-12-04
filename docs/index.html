@@ -27,8 +27,8 @@
   </header>
 
   <nav class="main-nav" id="mainNav" aria-label="页面导航">
-    <button class="nav-item active" data-page="overview">数据总览</button>
-    <button class="nav-item" data-page="words">词频与词云</button>
+    <button class="nav-item active" data-page="words">词频与词云</button>
+    <button class="nav-item" data-page="overview">数据总览</button>
     <button class="nav-item" data-page="network">意象图谱</button>
     <button class="nav-item" data-page="compare">诗人对比</button>
     <button class="nav-item" data-page="ai">AI 风格分析</button>
@@ -62,7 +62,7 @@
   </section>
 
   <main>
-    <section class="page active" id="page-overview">
+    <section class="page" id="page-overview">
       <div class="range-note" id="overviewRange"></div>
       <div class="metric-strip" id="overviewMetrics"></div>
       <div class="insight-grid" id="overviewInsights"></div>
@@ -137,7 +137,7 @@
       </article>
     </section>
 
-    <section class="page" id="page-words">
+    <section class="page active" id="page-words">
       <div class="section-heading"><span>词频与词云</span><small>WORD FREQUENCY · CORE VIEW</small></div>
       <div class="button-row"><button class="secondary-button" id="restoreWordFilters">恢复全量数据</button><button class="secondary-button" id="exportWordPageCsv">导出当前词频 CSV</button><button class="secondary-button" id="exportWordPagePng">导出词云 PNG</button></div>
       <div class="control-row">

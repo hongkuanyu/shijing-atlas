@@ -13,7 +13,7 @@ const PLOT_CONFIG = { displayModeBar: false, responsive: true, displaylogo: fals
 
 let DATA = null;
 const state = {
-  page: "overview",
+  page: "words",
   filters: { dynasty: "唐", period: "全部", author: "全部", theme: "全部" },
   comparePoets: [],
   compareTopN: 10,
