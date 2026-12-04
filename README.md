@@ -1,73 +1,109 @@
-# 诗境图谱 · 词频与词云
+# 诗境图谱 · 唐诗词频分析工作台
 
-> 公网访问：<https://hongkuanyu.github.io/shijing-atlas/>  
+> 公网静态预览：<https://hongkuanyu.github.io/shijing-atlas/>
 > GitHub 仓库：<https://github.com/hongkuanyu/shijing-atlas>
 
-这是一个精简版唐诗文本可视化作品，只保留两个基础功能：
+本项目是《计算机语言基础（Python）》信息可视化方向作品。它以 354 首唐诗、20 位代表诗人和 100 个意象词为基础，通过词频统计、中文词云和交互式图表展示唐代诗人的用词特征与时期变化。
 
-1. **中文词云图**：使用 `jieba` 分词和 `WordCloud.generate()` 生成。
-2. **词频统计**：使用 Python 字典累计词频，并按出现次数降序输出。
+## 功能
 
-页面中的筛选、诗人对比、意象网络、聚类分析、相似度矩阵和检索功能均已移除。
+### 1. 总览
 
-## 教材对应内容
+- 全局筛选：时期、诗人、题材、是否只看意象词；
+- 交互词云：悬停查看次数、覆盖率、每千字频次，点击选中词语；
+- Top 词频排行：出现次数、覆盖作品数、每千字频次三种口径；
+- 选中词详情、代表诗句、常见共现词；
+- 根据当前数据自动生成分析洞察；
+- 导出词云 PNG 和词频 CSV。
 
-- 第 6 章：字典计数、按值排序、`jieba.lcut()` 中文分词。
-- 第 7 章：文件读写、`WordCloud.generate()`、`WordCloud.to_file()`。
-- 保留单字词时，仅保留意象词典中的核心词，避免虚词干扰统计。
+### 2. 词频探索
+
+- 搜索指定词语；
+- 切换统计口径和升降序；
+- 点击柱形同步选中词；
+- 查看完整词频表并下载。
+
+### 3. 诗人对比
+
+- 同时比较 2—3 位诗人；
+- 高频词分组柱状图；
+- 六类意象构成雷达图；
+- 共同高频词与诗人独有高频词。
+
+### 4. 时期趋势
+
+- 查看词语在初唐、盛唐、中唐、晚唐的变化；
+- 覆盖率与每千字频次两种口径；
+- 折线图、热力图和各时期作品样本量。
 
 ## 运行
 
-```	ext
+建议 Python 3.10 及以上版本。
+
+```text
 python -m pip install -r requirements.txt
 python -m streamlit run main.py
 ```
 
-`main.py` 只调用一个精简 Streamlit 页面，页面中只有词云图和 Top 20 词频统计。
+默认地址：<http://localhost:8501>
 
-## 重新生成公网静态页面
+## 公网静态预览
 
-GitHub Pages 不能直接运行 Python，因此由 Python 预先计算并生成静态文件：
+GitHub Pages 无法运行 Streamlit，因此公网地址展示的是由 Python 预先计算并生成的静态版页面：
 
-```	ext
+```text
 python tools/export_static_site.py
 ```
 
-生成内容：
+静态版只包含词云图和词频统计，用于在线查看作品视觉风格；完整交互功能通过本地 Streamlit 版本展示。
 
-```text
-docs/
-├── index.html                  Python 生成的页面
-├── styles.css                  Python 生成的样式
-└── assets/
-    ├── MaShanZheng-Regular.ttf 中文字体
-    ├── wordcloud.png           词云图
-    └── word_frequency.csv      完整词频表
-```
+## 教材知识对应
 
-`docs` 中没有任何 JavaScript。分词、计数、排序、图片生成和网页生成全部由 Python 完成；HTML/CSS 只负责展示。
+- 第 6 章：列表、字典、集合、字典累计词频、排序、`jieba.lcut()` 中文分词；
+- 第 7 章：CSV 文件读写、`WordCloud.generate()`、`WordCloud.to_file()`；
+- 第 8 章：自顶向下设计、函数模块化、第三方库使用；
+- 第 10 章：数据采集与数据清洗思路。
 
 ## 代码结构
 
 ```text
-main.py                         Streamlit 启动入口
-modules/basic_analysis.py       jieba 分词、字典计数、词频排序
-modules/basic_wordcloud.py      WordCloud 词云生成
-modules/basic_dashboard.py      Streamlit 双栏页面
-modules/basic_site.py           静态 HTML/CSS 生成
-tools/export_static_site.py     一键生成 GitHub Pages 文件
-tests/test_pipeline.py          基础功能测试
+main.py                           Streamlit 启动入口
+modules/
+├── visual_analysis.py            数据筛选与类别构成
+├── word_analysis.py              词频、覆盖率、共现、对比与趋势
+├── interactive_charts.py         Plotly 交互图表
+├── interactive_dashboard.py      Streamlit 工作台页面
+├── wordcloud_service.py          词云布局与 PNG 导出
+├── basic_analysis.py             课堂基础版词频统计
+└── basic_site.py                 静态网页生成
+data/
+├── raw/                          原始诗词快照
+├── clean/                        清洗后的诗词与词频 CSV
+└── config/                       停用词和意象词典
+docs/                             公网静态预览
+tests/                            Python 自动测试
+tools/export_static_site.py      静态页面生成脚本
 ```
 
 ## 测试
 
-```	ext
+```text
 python -m pytest -q
 ```
 
-## 数据来源
+当前测试覆盖词频排序、筛选、类别构成、词云布局、词频柱状图、诗人对比和时期趋势。
 
-诗词文本来自 [chinese-poetry](https://github.com/chinese-poetry/chinese-poetry) 开源项目，仅用于课程学习与展示。
+## 数据与实现说明
 
-词频统计：洪宽煜
-词云图：衡泽文
+- 诗词数据来自开源项目 [chinese-poetry](https://github.com/chinese-poetry/chinese-poetry)，仅用于课程学习与展示。
+- 分词使用 `jieba`；词云使用 `WordCloud`；交互图表使用 Plotly；页面使用 Streamlit。
+- 业务逻辑、数据处理和图表生成全部使用 Python。
+- `docs` 静态预览不包含 JavaScript。
+- AI 用于需求梳理、视觉方案建议、代码审查和文档完善；作品中的数据结论由 Python 规则计算生成。
+
+## 分工标注
+
+- 词频统计与数据分析：洪宽煜
+- 词云图与视觉呈现：衡泽文
+
+其余成员可分别在数据清洗、图表封装、交互页面、测试与文档模块中标注具体负责函数。

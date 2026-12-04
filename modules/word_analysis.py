@@ -76,7 +76,7 @@ def build_word_stats(
     stats["score"] = stats[measure_column].astype(float)
     stats = stats.sort_values(
         ["score", "count", "poem_count", "word"],
-        ascending=[sort_desc, False, False, True],
+        ascending=[not sort_desc, False, False, True],
     ).reset_index(drop=True)
     stats.insert(0, "rank", range(1, len(stats) + 1))
     if limit is not None:
