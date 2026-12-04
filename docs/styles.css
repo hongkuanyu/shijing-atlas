@@ -1,10 +1,4 @@
 
-@font-face {
-  font-family: "Ma Shan Zheng";
-  src: url("assets/MaShanZheng-Regular.ttf") format("truetype");
-  font-display: swap;
-}
-
 :root {
   --paper: #f4eddd;
   --paper-light: #fbf7ee;
@@ -68,13 +62,13 @@ a:focus-visible { outline: 2px solid var(--cinnabar); outline-offset: 4px; }
   color: #fff8ea;
   background: var(--cinnabar);
   box-shadow: inset 0 0 0 4px rgba(255, 248, 234, .15), 0 10px 24px rgba(90, 28, 20, .14);
-  font: 400 2.2rem/1 "Ma Shan Zheng", "Noto Serif SC", serif;
+  font: 400 2.2rem/1 "STKaiti", "KaiTi", "FangSong", "Noto Serif SC", serif;
   transform: rotate(-2deg);
 }
 
 .title-wrap h1 {
   margin: 0;
-  font: 400 clamp(2.4rem, 5vw, 4.4rem)/1 "Ma Shan Zheng", "Noto Serif SC", serif;
+  font: 400 clamp(2.4rem, 5vw, 4.4rem)/1 "STKaiti", "KaiTi", "FangSong", "Noto Serif SC", serif;
   letter-spacing: .13em;
 }
 

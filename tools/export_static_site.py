@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import csv
-import shutil
 import sys
 from pathlib import Path
 
@@ -11,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from modules.basic_analysis import DEFAULT_FONT_PATH, analyze_corpus
+from modules.basic_analysis import analyze_corpus
 from modules.basic_site import write_static_site
 from modules.basic_wordcloud import create_wordcloud
 
@@ -35,7 +34,6 @@ def main() -> None:
 
     create_wordcloud(corpus.words, ASSETS_DIR / "wordcloud.png")
     _write_frequency_csv(corpus, ASSETS_DIR / "word_frequency.csv")
-    shutil.copy2(DEFAULT_FONT_PATH, ASSETS_DIR / DEFAULT_FONT_PATH.name)
 
     index_path = write_static_site(corpus, SITE_DIR)
     print(f"词云图：{ASSETS_DIR / 'wordcloud.png'}")
