@@ -1,0 +1,348 @@
+:root {
+  --paper: #f4eddd;
+  --paper-light: #fbf7ee;
+  --ink: #20231f;
+  --ink-soft: #756f64;
+  --cinnabar: #9e3428;
+  --gold: #a57f49;
+  --moon-a: #fffaf0;
+  --moon-b: #f2e6cd;
+  --moon-c: #d5b77d;
+  --line: rgba(32, 35, 31, .12);
+  --word-font: "STKaiti", "KaiTi", "Kaiti SC", "Songti SC", "Noto Serif CJK SC", serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--word-font);
+}
+
+button { font: inherit; }
+
+.moon-atlas {
+  width: 100%;
+  padding: 2px 0 0;
+  overflow: hidden;
+}
+
+.atlas-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 26px;
+  padding: 0 10px 2px;
+  color: var(--ink-soft);
+  font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
+  font-size: 11px;
+  letter-spacing: .08em;
+}
+
+.atlas-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--cinnabar);
+  white-space: nowrap;
+}
+
+.atlas-kicker i {
+  width: 18px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--cinnabar), transparent);
+}
+
+.atlas-hint {
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.moon-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 6px 0 18px;
+}
+
+.moon-shell {
+  position: relative;
+  width: min(91%, 482px);
+  aspect-ratio: 1;
+  isolation: isolate;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 42% 38%, rgba(255, 255, 255, .96) 0 8%, rgba(255, 250, 240, .75) 28%, transparent 58%),
+    radial-gradient(circle at 50% 48%, var(--moon-a) 0 24%, var(--moon-b) 61%, var(--moon-c) 100%);
+  box-shadow:
+    0 26px 70px rgba(89, 63, 31, .14),
+    0 0 70px rgba(165, 127, 73, .14),
+    inset -28px -24px 62px rgba(157, 116, 54, .12),
+    inset 18px 20px 46px rgba(255, 255, 255, .58),
+    0 0 0 1px rgba(165, 127, 73, .22);
+  cursor: default;
+  transform-origin: center;
+  animation: moon-rise 1.45s cubic-bezier(.16, 1, .3, 1) both, moon-breathe 8s ease-in-out 1.5s infinite;
+}
+
+.moon-shell::before,
+.moon-shell::after {
+  position: absolute;
+  z-index: 0;
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+}
+
+.moon-shell::before {
+  inset: 8.5%;
+  border: 1px solid rgba(165, 127, 73, .16);
+  box-shadow: inset 0 0 36px rgba(165, 127, 73, .04);
+}
+
+.moon-shell::after {
+  inset: 3.5%;
+  border: 1px dashed rgba(117, 111, 100, .11);
+  transform: rotate(-8deg);
+}
+
+.moon-surface {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 28%, rgba(131, 108, 72, .065) 0 1px, transparent 2px),
+    radial-gradient(circle at 66% 33%, rgba(131, 108, 72, .05) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 42% 72%, rgba(131, 108, 72, .055) 0 1.5px, transparent 3px),
+    radial-gradient(circle at 76% 63%, rgba(131, 108, 72, .05) 0 1px, transparent 2px),
+    radial-gradient(circle at 23% 59%, rgba(131, 108, 72, .05) 0 1px, transparent 2px);
+  background-size: 19px 23px, 27px 31px, 33px 29px, 21px 17px, 37px 41px;
+  opacity: .8;
+  mix-blend-mode: multiply;
+  animation: surface-shift 24s linear infinite;
+  pointer-events: none;
+}
+
+#ink-canvas {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.word-layer {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.word {
+  --word-color: var(--ink);
+  --word-size: 18px;
+  --delay: 0s;
+  --drift-duration: 8s;
+  --drift-x: 1px;
+  --drift-y: -2px;
+  position: absolute;
+  left: calc(var(--x) * 100%);
+  top: calc(var(--y) * 100%);
+  max-width: 38%;
+  padding: 2px 3px;
+  border: 0;
+  border-radius: 2px;
+  outline: 0;
+  background: transparent;
+  color: var(--word-color);
+  font-family: var(--word-font);
+  font-size: var(--word-size);
+  font-weight: 500;
+  letter-spacing: .01em;
+  line-height: 1;
+  opacity: 1;
+  cursor: pointer;
+  transform: translate(-50%, -50%) rotate(var(--rotation, 0deg));
+  transform-origin: center;
+  transition: color .2s ease, opacity .25s ease, filter .25s ease, text-shadow .25s ease, scale .25s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.word:hover,
+.word:focus-visible {
+  z-index: 5;
+  filter: brightness(.86) saturate(1.18);
+  text-shadow: 0 0 18px rgba(158, 52, 40, .22);
+  scale: 1.1;
+}
+
+.word.is-selected {
+  z-index: 6;
+  color: var(--cinnabar) !important;
+  font-weight: 700;
+  text-shadow: 0 0 22px rgba(158, 52, 40, .24), 0 0 2px rgba(255, 250, 240, .8);
+  scale: 1.12;
+}
+
+.word.is-dim {
+  opacity: .18 !important;
+  filter: blur(.25px);
+}
+
+.word.is-neighbor {
+  z-index: 4;
+  filter: saturate(1.18);
+  scale: 1.03;
+}
+
+.cursor-glow {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(158, 52, 40, .12), transparent 18%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .35s ease;
+}
+
+.moon-shell.is-pointer .cursor-glow { opacity: 1; }
+
+.selected-card {
+  position: absolute;
+  z-index: 8;
+  bottom: 6px;
+  left: 50%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 18px;
+  width: min(88%, 430px);
+  padding: 10px 15px 9px;
+  border: 1px solid rgba(32, 35, 31, .12);
+  border-top-color: rgba(158, 52, 40, .32);
+  background: rgba(251, 247, 238, .9);
+  box-shadow: 0 12px 30px rgba(72, 50, 25, .08);
+  backdrop-filter: blur(7px);
+  transform: translateX(-50%);
+}
+
+.selected-main {
+  grid-row: 1 / span 2;
+  min-width: 70px;
+  padding-right: 14px;
+  border-right: 1px solid var(--line);
+}
+
+.selected-label,
+.selected-note {
+  color: var(--ink-soft);
+  font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
+  font-size: 9px;
+  letter-spacing: .08em;
+}
+
+.selected-main strong {
+  display: block;
+  margin-top: 1px;
+  color: var(--cinnabar);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.selected-meta {
+  align-self: end;
+  color: var(--ink);
+  font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
+  font-size: 11px;
+  letter-spacing: .03em;
+}
+
+.selected-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px 15px;
+  min-height: 18px;
+  padding: 0 10px;
+  color: var(--ink-soft);
+  font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
+  font-size: 9px;
+  letter-spacing: .04em;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.legend i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--swatch) 14%, transparent);
+}
+
+@keyframes moon-rise {
+  from { opacity: 0; scale: .84; filter: blur(8px); }
+  to { opacity: 1; scale: 1; filter: blur(0); }
+}
+
+@keyframes moon-breathe {
+  0%, 100% { box-shadow: 0 26px 70px rgba(89, 63, 31, .14), 0 0 64px rgba(165, 127, 73, .12), inset -28px -24px 62px rgba(157, 116, 54, .12), inset 18px 20px 46px rgba(255, 255, 255, .58), 0 0 0 1px rgba(165, 127, 73, .22); }
+  50% { box-shadow: 0 30px 82px rgba(89, 63, 31, .17), 0 0 94px rgba(165, 127, 73, .2), inset -28px -24px 62px rgba(157, 116, 54, .12), inset 18px 20px 46px rgba(255, 255, 255, .64), 0 0 0 1px rgba(165, 127, 73, .26); }
+}
+
+@keyframes word-in {
+  from { opacity: 0; scale: .72; filter: blur(5px); }
+  to { opacity: 1; scale: 1; filter: blur(0); }
+}
+
+@keyframes surface-shift {
+  from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0; }
+  to { background-position: 19px 23px, -27px 31px, 33px -29px, -21px 17px, 37px 41px; }
+}
+
+@media (max-width: 640px) {
+  .atlas-head { padding-inline: 4px; font-size: 10px; }
+  .atlas-hint { max-width: 55%; }
+  .moon-shell { width: min(90%, 390px); }
+  .selected-card { bottom: 2px; width: 92%; gap: 2px 12px; padding: 8px 11px; }
+  .selected-main { min-width: 58px; padding-right: 10px; }
+  .selected-main strong { font-size: 23px; }
+  .selected-meta { font-size: 10px; }
+  .selected-note { font-size: 8px; }
+  .word { max-width: 34%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moon-shell,
+  .moon-surface,
+  .word {
+    animation: none !important;
+    opacity: 1 !important;
+    scale: 1 !important;
+    translate: 0 0 !important;
+    filter: none !important;
+  }
+  .cursor-glow { display: none; }
+}

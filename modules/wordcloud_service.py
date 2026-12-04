@@ -90,6 +90,61 @@ def build_wordcloud_layout(
     return frame.drop(columns=["raw_x", "raw_y"])
 
 
+def build_moon_cloud_layout(
+    frequencies: dict[str, float],
+    categories: dict[str, str],
+    max_words: int = 55,
+    size: int = 900,
+) -> pd.DataFrame:
+    """在圆形月面内计算稳定、无重叠的词位置，供前端星图使用。"""
+    if not frequencies:
+        return pd.DataFrame(columns=["word", "x", "y", "font_size", "orientation", "category", "color"])
+
+    center = size // 2
+    radius = int(size * 0.44)
+    mask = Image.new("L", (size, size), 255)
+    draw = ImageDraw.Draw(mask)
+    draw.ellipse((center - radius, center - radius, center + radius, center + radius), fill=0)
+    mask = mask.filter(ImageFilter.GaussianBlur(2))
+
+    cloud = WordCloud(
+        font_path=find_chinese_font(),
+        mask=np.array(mask),
+        mode="RGBA",
+        background_color=None,
+        max_words=max(1, int(max_words)),
+        prefer_horizontal=0.82,
+        relative_scaling=0.38,
+        min_font_size=14,
+        max_font_size=150,
+        margin=9,
+        random_state=21,
+    ).generate_from_frequencies(frequencies)
+
+    rows = []
+    for item in cloud.layout_:
+        word_info = item[0]
+        word = str(word_info[0]) if isinstance(word_info, (tuple, list)) else str(word_info)
+        font_size, position, orientation = item[1], item[2], item[3]
+        rows.append(
+            {
+                "word": word,
+                "raw_x": float(position[0]),
+                "raw_y": float(position[1]),
+                "font_size": float(font_size),
+                "orientation": float(orientation or 0),
+                "category": categories.get(word, "一般词语"),
+                "color": word_color(word, categories.get(word)),
+            }
+        )
+    frame = pd.DataFrame(rows)
+    if frame.empty:
+        return frame
+    frame["x"] = ((frame["raw_x"] - (center - radius)) / max(radius * 2, 1)).clip(0.01, 0.99)
+    frame["y"] = ((frame["raw_y"] - (center - radius)) / max(radius * 2, 1)).clip(0.01, 0.99)
+    return frame.drop(columns=["raw_x", "raw_y"])
+
+
 def generate_wordcloud_png(
     frequencies: dict[str, float],
     categories: dict[str, str],
@@ -164,13 +219,16 @@ def generate_moon_wordcloud_png(
     ).generate_from_frequencies(frequencies)
     words_layer = cloud.to_image().convert("RGBA")
 
-    background = Image.new("RGBA", (size, size), PAPER)
+    background = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     pixels = background.load()
+    outer = (radius * 1.015) ** 2
     for y in range(size):
         for x in range(size):
-            dx = (x - center) / size
-            dy = (y - center) / size
-            distance = min(1.0, (dx * dx + dy * dy) * 2.6)
+            dx = x - center
+            dy = y - center
+            if dx * dx + dy * dy > outer:
+                continue
+            distance = min(1.0, ((dx / size) ** 2 + (dy / size) ** 2) * 2.6)
             red = int(248 + (232 - 248) * distance)
             green = int(242 + (220 - 242) * distance)
             blue = int(231 + (199 - 231) * distance)
@@ -187,5 +245,5 @@ def generate_moon_wordcloud_png(
     result = Image.alpha_composite(background, words_layer)
     result = Image.alpha_composite(result, border)
     buffer = io.BytesIO()
-    result.convert("RGB").save(buffer, format="PNG", optimize=True)
+    result.save(buffer, format="PNG", optimize=True)
     return buffer.getvalue()

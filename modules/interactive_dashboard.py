@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import base64
 import html
 import time
 
@@ -40,7 +39,8 @@ from modules.word_analysis import (
     period_word_trends,
     word_detail,
 )
-from modules.wordcloud_service import generate_moon_wordcloud_png
+from modules.moon_atlas import build_moon_links, build_moon_nodes, moon_atlas
+from modules.wordcloud_service import build_moon_cloud_layout, generate_moon_wordcloud_png
 
 PLOT_CONFIG = {"displayModeBar": False, "responsive": True}
 VIEWS = ["总览", "词频探索", "诗人对比", "时期趋势"]
@@ -73,6 +73,15 @@ def _cached_png(
 
 
 MEASURE_COLUMNS = {"count": "count", "poem": "poem_count", "per1000": "per_1000"}
+
+
+@st.cache_data(show_spinner=False)
+def _cached_moon_layout(
+    frequencies: tuple[tuple[str, float], ...],
+    categories: tuple[tuple[str, str], ...],
+    max_words: int,
+) -> pd.DataFrame:
+    return build_moon_cloud_layout(dict(frequencies), dict(categories), max_words=max_words)
 
 
 def _ease_out_cubic(progress: float) -> float:
@@ -189,38 +198,37 @@ def _css() -> str:
     .side-brand strong { display: block; color: #fffaf0; font-size: 1.04rem; letter-spacing: .08em; }
     .side-brand small { color: rgba(243,235,221,.62); font-size: .7rem; letter-spacing: .08em; }
     .app-hero {
-      display: grid; grid-template-columns: 82px minmax(0,1fr) auto; gap: 26px; align-items: center;
-      min-height: 148px; border-top: 1px solid rgba(32,35,31,.7); border-bottom: 1px solid var(--line);
+      display: grid; grid-template-columns: 66px minmax(0,1fr) auto; gap: 22px; align-items: center;
+      min-height: 122px; border-top: 1px solid rgba(32,35,31,.7); border-bottom: 1px solid var(--line);
     }
     .hero-seal {
-      display: grid; place-items: center; width: 70px; height: 70px; border-radius: 6px 9px 7px 9px;
+      display: grid; place-items: center; width: 58px; height: 58px; border-radius: 5px 8px 6px 8px;
       background: var(--cinnabar); color: #fff8ea; box-shadow: inset 0 0 0 4px rgba(255,248,234,.15);
-      font: 400 2rem/1 "STKaiti", "KaiTi", serif; transform: rotate(-2deg);
+      font: 400 1.65rem/1 "STKaiti", "KaiTi", serif; transform: rotate(-2deg);
     }
-    .hero-copy small { color: var(--ink-soft); letter-spacing: .16em; font-size: .75rem; }
+    .hero-copy small { color: var(--ink-soft); letter-spacing: .14em; font-size: .68rem; }
     .hero-copy h1 {
-      margin: 2px 0 0; font: 400 clamp(2.7rem,5vw,4.6rem)/1 "STKaiti", "KaiTi", "Songti SC", serif;
-      letter-spacing: .12em; color: var(--ink);
+      margin: 1px 0 0; font: 400 clamp(2.35rem,4vw,3.75rem)/1 "STKaiti", "KaiTi", "Songti SC", serif;
+      letter-spacing: .11em; color: var(--ink);
     }
-    .hero-copy p { margin: 9px 0 0; color: var(--ink-soft); font-size: .9rem; letter-spacing: .08em; }
+    .hero-copy p { margin: 6px 0 0; color: var(--ink-soft); font-size: .82rem; letter-spacing: .07em; }
     .hero-verse {
-      padding-left: 20px; border-left: 1px solid rgba(158,52,40,.35); color: var(--ink-soft);
-      writing-mode: vertical-rl; text-orientation: upright; letter-spacing: .15em; line-height: 1.9; font-size: .82rem;
+      max-height: 100px; padding-left: 16px; border-left: 1px solid rgba(158,52,40,.32); color: var(--ink-soft);
+      writing-mode: vertical-rl; text-orientation: upright; letter-spacing: .12em; line-height: 1.75; font-size: .74rem;
     }
-    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin: 18px 0 14px; }
-    .kpi-card {
-      min-height: 92px; padding: 14px 16px 13px; border-top: 2px solid var(--cinnabar);
-      background: rgba(255,255,255,.28); box-shadow: var(--shadow);
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 0; margin: 14px 0 10px;
+      border-top: 1px solid rgba(32,35,31,.22); border-bottom: 1px solid var(--line);
+      background: rgba(255,255,255,.22);
     }
-    .kpi-card:nth-child(2) { border-color: var(--moss); }
-    .kpi-card:nth-child(3) { border-color: var(--gold); }
-    .kpi-card:nth-child(4) { border-color: var(--blue); }
-    .kpi-card span { color: var(--ink-soft); font-size: .72rem; letter-spacing: .07em; }
+    .kpi-card { min-height: 76px; padding: 11px 17px 10px; border-left: 1px solid var(--line); }
+    .kpi-card:first-child { border-left: 0; }
+    .kpi-card span { color: var(--ink-soft); font-size: .68rem; letter-spacing: .07em; }
     .kpi-card strong {
-      display: block; margin-top: 5px; color: var(--ink); font-size: clamp(1.55rem,3vw,2.15rem);
-      line-height: 1.1; font-weight: 500; font-variant-numeric: tabular-nums;
+      display: block; margin-top: 3px; color: var(--ink); font-size: clamp(1.55rem,2.7vw,2rem);
+      line-height: 1.08; font-weight: 500; font-variant-numeric: tabular-nums;
     }
-    .kpi-card em { display: block; margin-top: 4px; color: var(--ink-soft); font-size: .68rem; font-style: normal; }
+    .kpi-card em { display: block; margin-top: 3px; color: var(--ink-soft); font-size: .65rem; font-style: normal; }
     .scope-line {
       display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin: 8px 0 12px;
       color: var(--ink-soft); font-size: .74rem;
@@ -232,12 +240,12 @@ def _css() -> str:
     .quick-label { margin: 13px 0 5px; color: var(--ink-soft); font-size: .73rem; letter-spacing: .06em; }
     div[role="radiogroup"] {
       display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px;
-      padding: 4px; border: 1px solid var(--line); background: rgba(255,255,255,.26);
-      margin: 4px 0 13px;
+      width: min(560px, 100%); padding: 3px; border: 1px solid var(--line);
+      background: rgba(255,255,255,.22); margin: 3px 0 14px;
     }
     div[role="radiogroup"] button {
       border: 0 !important; border-radius: 1px !important; background: transparent !important;
-      color: var(--ink-soft) !important; font-family: inherit !important;
+      color: var(--ink-soft) !important; font-family: inherit !important; transition: background .18s ease, color .18s ease;
     }
     div[role="radiogroup"] button[data-selected="true"] {
       background: var(--ink) !important; color: var(--paper) !important;
@@ -252,13 +260,16 @@ def _css() -> str:
     }
     div[data-testid="stVerticalBlockBorderWrapper"] {
       border-color: var(--line) !important;
-      border-radius: 3px !important;
-      background: rgba(251,247,238,.66) !important;
-      box-shadow: var(--shadow);
+      border-radius: 2px !important;
+      background: rgba(251,247,238,.58) !important;
+      box-shadow: 0 10px 30px rgba(67,48,27,.045);
     }
-    .panel-title { display: flex; justify-content: space-between; gap: 20px; align-items: baseline; margin: 1px 0 8px; }
-    .panel-title strong { color: var(--ink); font-size: 1.05rem; letter-spacing: .05em; }
-    .panel-title span { color: var(--ink-soft); font-size: .69rem; }
+    .panel-title {
+      display: flex; justify-content: space-between; gap: 20px; align-items: baseline;
+      margin: 0 0 8px; padding-bottom: 7px; border-bottom: 1px solid var(--line-soft);
+    }
+    .panel-title strong { color: var(--ink); font-size: 1.02rem; letter-spacing: .04em; }
+    .panel-title span { color: var(--ink-soft); font-size: .67rem; }
     .word-summary {
       display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; margin: 10px 0 14px;
     }
@@ -287,6 +298,13 @@ def _css() -> str:
     .poem-card small { margin-left: 8px; color: var(--ink-soft); font-size: .7rem; }
     .poem-card p { margin: 8px 0 0; color: var(--ink-soft); font-size: .78rem; line-height: 1.8; white-space: normal; }
     .empty-card { padding: 28px 20px; text-align: center; color: var(--ink-soft); border: 1px dashed var(--line); }
+    .st-key-overview_toolbar, .st-key-explore_toolbar, .st-key-compare_toolbar, .st-key-trend_toolbar {
+      background: rgba(255,255,255,.2) !important;
+    }
+    .st-key-overview_toolbar [data-testid="stVerticalBlockBorderWrapper"],
+    .st-key-explore_toolbar [data-testid="stVerticalBlockBorderWrapper"],
+    .st-key-compare_toolbar [data-testid="stVerticalBlockBorderWrapper"],
+    .st-key-trend_toolbar [data-testid="stVerticalBlockBorderWrapper"] { box-shadow: none !important; }
     @keyframes cloudGrow {
       from { opacity: 0; transform: scale(.72); }
       60% { opacity: 1; }
@@ -528,46 +546,43 @@ def _overview(
     image_only: bool,
     selected_word: str | None,
 ) -> str | None:
-    _panel_title("词云与词频", "词云看轮廓，统计看数量；两张图共享筛选范围和选中词")
-    controls = st.columns([1.2, 1.1, 1])
-    with controls[0]:
-        measure_label = st.selectbox("统计口径", list(MEASURE_OPTIONS), index=1, key="overview_measure")
-    with controls[1]:
-        top_n = st.slider("词频排行数量", 10, 40, 18, key="overview_top_n")
-    with controls[2]:
-        sort_desc = st.toggle("按高频优先", value=True, key="overview_sort")
-    measure = MEASURE_OPTIONS[measure_label]
-    stats = build_word_stats(poems, poem_word, images, measure=measure, image_only=image_only, sort_desc=sort_desc, limit=None)
-    if stats.empty:
-        st.markdown('<div class="empty-card">当前筛选范围没有匹配词语，请调整左侧筛选。</div>', unsafe_allow_html=True)
-        return None
-    if selected_word not in set(stats["word"]) or not selected_word:
-        selected_word = str(stats.iloc[0]["word"])
-        st.session_state["selected_word"] = selected_word
-    _word_picks(stats, selected_word)
+    with st.container(border=True, key="overview_toolbar"):
+        _panel_title("分析设置", "切换统计口径与排行范围，词频柱形会从 0 增长到最终值")
+        controls = st.columns([1.2, 1.1, 1])
+        with controls[0]:
+            measure_label = st.selectbox("统计口径", list(MEASURE_OPTIONS), index=1, key="overview_measure")
+        with controls[1]:
+            top_n = st.slider("词频排行数量", 10, 40, 18, key="overview_top_n")
+        with controls[2]:
+            sort_desc = st.toggle("按高频优先", value=True, key="overview_sort")
+        measure = MEASURE_OPTIONS[measure_label]
+        stats = build_word_stats(poems, poem_word, images, measure=measure, image_only=image_only, sort_desc=sort_desc, limit=None)
+        if stats.empty:
+            st.markdown('<div class="empty-card">当前筛选范围没有匹配词语，请调整左侧筛选。</div>', unsafe_allow_html=True)
+            return None
+        if selected_word not in set(stats["word"]) or not selected_word:
+            selected_word = str(stats.iloc[0]["word"])
+            st.session_state["selected_word"] = selected_word
+        _word_picks(stats, selected_word)
 
     frequencies = tuple((str(row.word), float(row.score)) for row in stats.head(55).itertuples(index=False))
     categories = tuple((str(word), str(category)) for word, category in zip(stats["word"], stats["category"]))
     left, right = st.columns([1.3, 1], gap="large")
     with left:
         with st.container(border=True):
-            _panel_title("月相词云", "字号映射频率，颜色区分意象类别")
+            _panel_title("月相星图", "点击意象词，月面会展开共现连线；左侧筛选同步影响整张星图")
+            layout = _cached_moon_layout(frequencies, categories, 55)
+            nodes = build_moon_nodes(stats, layout, 55)
+            node_words = tuple(node["word"] for node in nodes)
+            links = build_moon_links(poem_word, tuple(poems["poem_id"].astype(str)), node_words)
+            clicked_word = moon_atlas(nodes, links, selected_word, key="overview_moon_atlas")
+            if clicked_word and clicked_word in set(node_words) and clicked_word != selected_word:
+                st.session_state["selected_word"] = clicked_word
+                st.rerun()
+            st.caption("悬停时月面泛起墨晕与共现连线；点击后在下方展开相关诗句与完整统计。")
             png = _cached_png(frequencies, categories, 55, selected_word)
             if png:
-                image_data = base64.b64encode(png).decode("ascii")
-                st.markdown(
-                    f'<div class="moon-cloud-stage"><img src="data:image/png;base64,{image_data}" alt="唐诗词频月相词云"></div>',
-                    unsafe_allow_html=True,
-                )
-                legend = "".join(
-                    f'<span><i style="--swatch:{CATEGORY_COLORS.get(category, "#8b8375")}"></i>{html.escape(category)}</span>'
-                    for category in stats["category"].drop_duplicates().tolist()
-                )
-                st.markdown(f'<div class="cloud-legend">{legend}</div>', unsafe_allow_html=True)
-                st.caption("点击下方快速聚焦或右侧词频柱形，选中词会在词云中变为朱砂色。")
                 st.download_button("下载月相词云 PNG", png, file_name="诗境图谱_月相词云.png", mime="image/png", key="download_cloud_png")
-            else:
-                st.info("当前筛选范围没有可展示词云。")
     with right:
         with st.container(border=True):
             _panel_title("Top 词频排行", f"{MEASURE_LABELS[measure]} · 当前选中词高亮")
@@ -614,17 +629,18 @@ def _explore(
     image_only: bool,
     selected_word: str | None,
 ) -> str | None:
-    _panel_title("词频探索", "搜索、排序并点击柱形查看词语详情")
-    controls = st.columns([1.5, 1, 1, 1])
-    with controls[0]:
-        query = st.text_input("搜索词语", placeholder="例如：月 / 山 / 风 / 长安", key="explore_query")
-    with controls[1]:
-        measure_label = st.selectbox("统计口径", list(MEASURE_OPTIONS), index=0, key="explore_measure")
-    with controls[2]:
-        top_n = st.slider("展示数量", 10, 50, 24, key="explore_top_n")
-    with controls[3]:
-        sort_desc = st.toggle("降序", value=True, key="explore_sort")
-    measure = MEASURE_OPTIONS[measure_label]
+    with st.container(border=True, key="explore_toolbar"):
+        _panel_title("探索设置", "搜索词语，切换口径，点击柱形继续下钻")
+        controls = st.columns([1.5, 1, 1, 1])
+        with controls[0]:
+            query = st.text_input("搜索词语", placeholder="例如：月 / 山 / 风 / 长安", key="explore_query")
+        with controls[1]:
+            measure_label = st.selectbox("统计口径", list(MEASURE_OPTIONS), index=0, key="explore_measure")
+        with controls[2]:
+            top_n = st.slider("展示数量", 10, 50, 24, key="explore_top_n")
+        with controls[3]:
+            sort_desc = st.toggle("降序", value=True, key="explore_sort")
+        measure = MEASURE_OPTIONS[measure_label]
     stats = build_word_stats(poems, poem_word, images, measure=measure, image_only=image_only, query=query, sort_desc=sort_desc, limit=None)
     if stats.empty:
         st.info("没有匹配词语，请更换搜索条件。")
@@ -674,13 +690,15 @@ def _compare(poems: pd.DataFrame, poem_word: pd.DataFrame, images: pd.DataFrame)
         st.info("当前筛选范围不足两位诗人，请调整左侧筛选。")
         return
     default = poems["author"].value_counts().head(min(3, len(authors))).index.tolist()
-    controls = st.columns([2.1, 1, 1])
-    with controls[0]:
-        poets = st.multiselect("选择 2—3 位诗人", authors, default=default, max_selections=3, key="compare_poets")
-    with controls[1]:
-        measure_label = st.selectbox("对比口径", list(MEASURE_OPTIONS), index=1, key="compare_measure")
-    with controls[2]:
-        top_n = st.slider("每人展示词数", 5, 15, 12, key="compare_top_n")
+    with st.container(border=True, key="compare_toolbar"):
+        _panel_title("对比设置", "选择诗人、统计口径与每人展示词数")
+        controls = st.columns([2.1, 1, 1])
+        with controls[0]:
+            poets = st.multiselect("选择 2—3 位诗人", authors, default=default, max_selections=3, key="compare_poets")
+        with controls[1]:
+            measure_label = st.selectbox("对比口径", list(MEASURE_OPTIONS), index=1, key="compare_measure")
+        with controls[2]:
+            top_n = st.slider("每人展示词数", 5, 15, 12, key="compare_top_n")
     if len(poets) < 2:
         st.info("请至少选择两位诗人。")
         return
@@ -727,11 +745,13 @@ def _trends(poems: pd.DataFrame, poem_word: pd.DataFrame, images: pd.DataFrame, 
             defaults.append(word)
         if len(defaults) >= 3:
             break
-    controls = st.columns([2.2, 1])
-    with controls[0]:
-        chosen = st.multiselect("观察词语", words, default=defaults, max_selections=5, key="trend_words")
-    with controls[1]:
-        measure_label = st.selectbox("趋势口径", ["覆盖率", "每千字频次"], index=0, key="trend_measure")
+    with st.container(border=True, key="trend_toolbar"):
+        _panel_title("趋势设置", "最多选择 5 个词语，切换覆盖率或每千字频次")
+        controls = st.columns([2.2, 1])
+        with controls[0]:
+            chosen = st.multiselect("观察词语", words, default=defaults, max_selections=5, key="trend_words")
+        with controls[1]:
+            measure_label = st.selectbox("趋势口径", ["覆盖率", "每千字频次"], index=0, key="trend_measure")
     if not chosen:
         st.info("请选择至少一个词语。")
         return

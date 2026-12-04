@@ -1,0 +1,38 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>意象月相</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="app" class="moon-atlas" aria-label="可交互的唐诗词频月相星图">
+    <div class="atlas-head">
+      <span class="atlas-kicker"><i></i> 意象月相</span>
+      <span id="atlas-hint" class="atlas-hint">点击月面词语，查看关联</span>
+    </div>
+
+    <div class="moon-wrap" id="moon-wrap">
+      <div class="moon-shell" id="moon-shell">
+        <div class="moon-surface" aria-hidden="true"></div>
+        <canvas id="ink-canvas" aria-hidden="true"></canvas>
+        <div id="word-layer" class="word-layer"></div>
+        <div id="cursor-glow" class="cursor-glow" aria-hidden="true"></div>
+      </div>
+
+      <section class="selected-card" aria-live="polite">
+        <div class="selected-main">
+          <div class="selected-label">当前意象</div>
+          <strong id="selected-word">—</strong>
+        </div>
+        <div id="selected-meta" class="selected-meta">正在读取词频数据</div>
+        <div id="selected-note" class="selected-note">朱砂为选中，细线表示同一首诗中的共现关系</div>
+      </section>
+    </div>
+
+    <div id="legend" class="legend" aria-label="意象类别图例"></div>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
