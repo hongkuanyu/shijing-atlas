@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import html
 
 import pandas as pd
@@ -38,7 +39,7 @@ from modules.word_analysis import (
     period_word_trends,
     word_detail,
 )
-from modules.wordcloud_service import generate_moon_wordcloud_png
+from modules.wordcloud_service import generate_moon_wordcloud_gif, generate_moon_wordcloud_png
 
 PLOT_CONFIG = {"displayModeBar": False, "responsive": True}
 VIEWS = ["总览", "词频探索", "诗人对比", "时期趋势"]
@@ -68,6 +69,17 @@ def _cached_png(
         selected_word=selected_word,
         max_words=max_words,
     )
+@st.cache_data(show_spinner=False)
+def _cached_gif(
+    frames: tuple[tuple[str, int, tuple[tuple[str, float], ...], tuple[tuple[str, str], ...]], ...],
+    selected_word: str | None,
+    max_words: int,
+) -> bytes | None:
+    specs = [
+        (label, sample_size, dict(frequencies), dict(categories))
+        for label, sample_size, frequencies, categories in frames
+    ]
+    return generate_moon_wordcloud_gif(specs, selected_word=selected_word, max_words=max_words)
 
 def _css() -> str:
     return r'''
@@ -237,6 +249,24 @@ def _css() -> str:
     .poem-card small { margin-left: 8px; color: var(--ink-soft); font-size: .7rem; }
     .poem-card p { margin: 8px 0 0; color: var(--ink-soft); font-size: .78rem; line-height: 1.8; white-space: normal; }
     .empty-card { padding: 28px 20px; text-align: center; color: var(--ink-soft); border: 1px dashed var(--line); }
+    @keyframes heroIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @keyframes softRise { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+    @keyframes cloudReveal { from { opacity: .2; transform: scale(.975); filter: blur(3px); } to { opacity: 1; transform: scale(1); filter: blur(0); } }
+    @keyframes moonGlow { 0%, 100% { opacity: .18; transform: scale(.99); } 50% { opacity: .34; transform: scale(1.01); } }
+    .app-hero { animation: heroIn .62s cubic-bezier(.2,.7,.2,1) both; }
+    .kpi-card { animation: softRise .5s cubic-bezier(.2,.7,.2,1) both; }
+    .kpi-card:nth-child(2) { animation-delay: .06s; }
+    .kpi-card:nth-child(3) { animation-delay: .12s; }
+    .kpi-card:nth-child(4) { animation-delay: .18s; }
+    .moon-cloud-stage { position: relative; overflow: hidden; padding: 3px; }
+    .moon-cloud-stage::after {
+      content: ""; position: absolute; inset: 8%; pointer-events: none;
+      background: radial-gradient(circle, rgba(178,139,80,.14), transparent 68%);
+      animation: moonGlow 5.8s ease-in-out infinite;
+    }
+    .moon-cloud-stage img { display: block; width: 100%; position: relative; z-index: 1; animation: cloudReveal .65s ease-out both; }
+    .moon-cloud-motion { text-align: center; }
+    .moon-cloud-motion img { display: block; width: 100%; border-radius: 2px; }
     .cloud-legend { display: flex; flex-wrap: wrap; gap: 7px 14px; margin: 8px 2px 2px; color: var(--ink-soft); font-size: .7rem; }
     .cloud-legend span { display: inline-flex; gap: 5px; align-items: center; }
     .cloud-legend i { width: 7px; height: 7px; border-radius: 50%; background: var(--swatch); }
@@ -261,6 +291,9 @@ def _css() -> str:
       .kpi-grid, .insight-grid, .word-summary { grid-template-columns: 1fr 1fr; }
       .kpi-card { min-height: 82px; }
       div[role="radiogroup"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .app-hero, .kpi-card, .moon-cloud-stage img, .moon-cloud-stage::after { animation: none !important; }
     }
     </style>
     '''
@@ -490,7 +523,11 @@ def _overview(
             _panel_title("月相词云", "字号映射频率，颜色区分意象类别")
             png = _cached_png(frequencies, categories, 55, selected_word)
             if png:
-                st.image(png, width="stretch")
+                image_data = base64.b64encode(png).decode("ascii")
+                st.markdown(
+                    f'<div class="moon-cloud-stage"><img src="data:image/png;base64,{image_data}" alt="唐诗词频月相词云"></div>',
+                    unsafe_allow_html=True,
+                )
                 legend = "".join(
                     f'<span><i style="--swatch:{CATEGORY_COLORS.get(category, "#8b8375")}"></i>{html.escape(category)}</span>'
                     for category in stats["category"].drop_duplicates().tolist()
@@ -525,7 +562,65 @@ def _overview(
                 key="download_frequency_csv",
             )
 
-    st.divider()
+    available_periods = [period for period in PERIOD_ORDER if period in set(poems["period"])]
+    if len(available_periods) >= 2:
+        _panel_title("动态演变", "自动循环播放不同时期的月相词云")
+        motion = st.toggle("播放四时期词云动画", value=True, key="overview_motion")
+        if motion:
+            frame_specs = []
+            for period in available_periods:
+                period_poems = poems[poems["period"] == period]
+                period_stats = build_word_stats(
+                    period_poems,
+                    poem_word,
+                    images,
+                    measure=measure,
+                    image_only=image_only,
+                    limit=None,
+                )
+                period_frequencies = tuple(
+                    (str(row.word), float(row.score))
+                    for row in period_stats.head(50).itertuples(index=False)
+                )
+                period_categories = tuple(
+                    (str(word), str(category))
+                    for word, category in zip(period_stats["word"], period_stats["category"])
+                )
+                frame_specs.append((period, int(period_poems["poem_id"].nunique()), period_frequencies, period_categories))
+            with st.spinner("正在生成动态词云..."):
+                gif = _cached_gif(tuple(frame_specs), selected_word, 50)
+            if gif:
+                motion_left, motion_right = st.columns([1.15, 0.85], gap="large")
+                with motion_left:
+                    st.markdown('<div class="moon-cloud-motion">', unsafe_allow_html=True)
+                    st.image(gif, width="stretch")
+                    st.markdown("</div>", unsafe_allow_html=True)
+                with motion_right:
+                    st.markdown(
+                        '<div class="insight-card" style="min-height:180px"><strong>四时期动态词云</strong>'
+                        '<span>动画会依次展示初唐、盛唐、中唐和晚唐的高频词构成。字号仍按当前统计口径生成，朱砂色标记当前选中词。</span></div>',
+                        unsafe_allow_html=True,
+                    )
+                    st.download_button(
+                        "下载动态词云 GIF",
+                        gif,
+                        file_name="诗境图谱_四时期词云.gif",
+                        mime="image/gif",
+                        key="download_period_gif",
+                    )
+                    period_cards = []
+                    for label, sample_size, period_frequencies, _period_categories in frame_specs:
+                        value = dict(period_frequencies).get(selected_word, 0.0)
+                        period_cards.append(
+                            f'<div class="compare-card"><strong>{html.escape(label)}</strong>'
+                            f'<p>{sample_size} 首作品</p><p>{html.escape(str(selected_word or "—"))} · {value:.2f}</p></div>'
+                        )
+                    st.markdown(
+                        f'<div class="compare-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px">{"".join(period_cards)}</div>',
+                        unsafe_allow_html=True,
+                    )
+        st.divider()
+
     _panel_title(f"词语详情 · {selected_word or '—'}", "选中词贯穿词云、词频表与关联诗句")
     _render_detail(str(selected_word), poems, poem_word, images)
 

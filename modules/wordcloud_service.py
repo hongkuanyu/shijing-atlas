@@ -11,7 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from wordcloud import WordCloud
 
 from modules.config import CATEGORY_COLORS, CINNABAR, FONT_DIR, PAPER
@@ -188,4 +188,60 @@ def generate_moon_wordcloud_png(
     result = Image.alpha_composite(result, border)
     buffer = io.BytesIO()
     result.convert("RGB").save(buffer, format="PNG", optimize=True)
+    return buffer.getvalue()
+
+def generate_moon_wordcloud_gif(
+    frame_specs: list[tuple[str, int, dict[str, float], dict[str, str]]],
+    selected_word: str | None = None,
+    max_words: int = 50,
+    size: int = 760,
+    duration: int = 1400,
+) -> bytes | None:
+    """生成四个时期的月相词云 GIF，自动循环播放。"""
+    if not frame_specs:
+        return None
+    font_path = find_chinese_font()
+    label_font = ImageFont.truetype(font_path, max(18, int(size * 0.03))) if font_path else ImageFont.load_default()
+    frames: list[Image.Image] = []
+    for label, sample_size, frequencies, categories in frame_specs:
+        png = generate_moon_wordcloud_png(
+            frequencies,
+            categories,
+            selected_word=selected_word,
+            max_words=max_words,
+            size=size,
+        )
+        if not png:
+            continue
+        image = Image.open(io.BytesIO(png)).convert("RGB")
+        draw = ImageDraw.Draw(image)
+        text = f"{label} · {sample_size} 首"
+        bbox = draw.textbbox((0, 0), text, font=label_font)
+        text_width = bbox[2] - bbox[0]
+        text_height = bbox[3] - bbox[1]
+        x = (size - text_width) / 2
+        y = size - size * 0.09
+        pad_x, pad_y = 14, 6
+        draw.rounded_rectangle(
+            (x - pad_x, y - pad_y, x + text_width + pad_x, y + text_height + pad_y),
+            radius=5,
+            fill=(244, 237, 221),
+            outline=(164, 127, 73),
+            width=1,
+        )
+        draw.text((x, y - bbox[1]), text, font=label_font, fill=(158, 52, 40))
+        frames.append(image)
+    if not frames:
+        return None
+    buffer = io.BytesIO()
+    frames[0].save(
+        buffer,
+        format="GIF",
+        save_all=True,
+        append_images=frames[1:],
+        duration=duration,
+        loop=0,
+        optimize=True,
+        disposal=2,
+    )
     return buffer.getvalue()

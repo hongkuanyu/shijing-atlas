@@ -11,6 +11,7 @@ from modules.interactive_charts import (
 )
 from modules.interactive_dashboard import _cached_png, _load_data
 from modules.visual_analysis import category_composition, filter_poems
+from modules.wordcloud_service import generate_moon_wordcloud_gif
 from modules.word_analysis import build_word_stats, compare_poets_words, period_word_trends
 
 
@@ -51,3 +52,19 @@ def test_interactive_charts_build() -> None:
     trend = period_word_trends(poems, poem_word, images, ["月", "山", "风"], measure="coverage")
     assert len(trend_line(trend, "coverage", ["月", "山", "风"], "月").data) == 3
     assert len(trend_heatmap(trend, ["月", "山", "风"], "coverage").data) == 1
+
+def test_period_wordcloud_gif_has_multiple_frames() -> None:
+    poems, images, poem_word = _load_data()
+    specs = []
+    for period in ["初唐", "盛唐"]:
+        period_poems = poems[poems["period"] == period]
+        stats = build_word_stats(period_poems, poem_word, images, measure="poem", image_only=True)
+        frequencies = {str(row.word): float(row.score) for row in stats.head(12).itertuples(index=False)}
+        categories = {str(word): str(category) for word, category in zip(stats["word"], stats["category"])}
+        specs.append((period, int(period_poems["poem_id"].nunique()), frequencies, categories))
+    gif = generate_moon_wordcloud_gif(specs, selected_word="月", max_words=12, size=320)
+    assert gif is not None
+    assert gif.startswith(b"GIF89a")
+    from io import BytesIO
+    from PIL import Image
+    assert Image.open(BytesIO(gif)).n_frames == 2
