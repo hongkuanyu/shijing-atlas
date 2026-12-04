@@ -34,7 +34,6 @@ def _layout(fig: go.Figure, height: int = 520, showlegend: bool = False) -> go.F
         legend={"orientation": "h", "x": 0, "y": 1.08, "font": {"size": 11}, "bgcolor": "rgba(0,0,0,0)"},
         hoverlabel={"bgcolor": "#fffaf0", "bordercolor": "#d7cbb8", "font": {"family": SERIF, "color": INK}},
         uirevision="word-visual",
-        transition={"duration": 380, "easing": "cubic-in-out"},
     )
     fig.update_xaxes(gridcolor="rgba(31,29,26,.07)", zeroline=False, linecolor="rgba(31,29,26,.18)")
     fig.update_yaxes(gridcolor="rgba(31,29,26,.05)", zeroline=False, linecolor="rgba(31,29,26,.18)")
