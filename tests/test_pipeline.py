@@ -15,6 +15,7 @@ from modules.analysis_utils import (
 )
 
 
+from modules.wordcloud_classic import build_classic_wordcloud_png
 from modules.word_analysis import (
     build_word_stats,
     word_cloud_data,
@@ -178,3 +179,11 @@ def test_word_detail_returns_poems_and_cooccurrence() -> None:
     assert detail["stats"]["word"] == word
     assert 0 < len(detail["poems"]) <= 5
     assert not detail["cooccurring"].empty
+def test_classic_wordcloud_png_generation() -> None:
+    poems, images, poem_word = _load_word_frames()
+    stats = build_word_stats(poems, poem_word, images, measure="poem", image_only=True, limit=20)
+    categories = dict(zip(images["image_name"], images["category"]))
+    png = build_classic_wordcloud_png(stats, categories, measure="poem", selected_word=str(stats.iloc[0]["word"]))
+    assert png is not None
+    assert png.startswith(b"\x89PNG")
+    assert len(png) > 1000

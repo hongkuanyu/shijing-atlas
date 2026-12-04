@@ -20,7 +20,7 @@ from modules.word_analysis import (
     word_cloud_data,
     word_detail,
 )
-from modules.wordcloud_service import build_wordcloud_layout, generate_wordcloud_png
+from modules.wordcloud_classic import build_classic_wordcloud_png
 
 PLOT_CONFIG = {"displayModeBar": False, "responsive": True}
 MEASURE_LABELS = {"count": "出现次数", "poem": "覆盖作品数", "per1000": "每千字频次"}
@@ -87,15 +87,9 @@ def _cached_word_stats(
 
 
 @st.cache_data(show_spinner=False)
-def _cached_cloud_layout(freq_items: tuple[tuple[str, float], ...], category_items: tuple[tuple[str, str], ...], max_words: int) -> pd.DataFrame:
-    """缓存词云布局坐标。"""
-    return build_wordcloud_layout(dict(freq_items), dict(category_items), max_words=max_words)
-
-
-@st.cache_data(show_spinner=False)
-def _cached_cloud_png(freq_items: tuple[tuple[str, float], ...], category_items: tuple[tuple[str, str], ...], max_words: int) -> bytes | None:
-    """缓存词云 PNG 导出图。"""
-    return generate_wordcloud_png(dict(freq_items), dict(category_items), max_words=max_words)
+def _cached_classic_cloud_png(stats: pd.DataFrame, category_items: tuple[tuple[str, str], ...], measure: str, selected_word: str) -> bytes | None:
+    """缓存课堂标准版 WordCloud 图片。"""
+    return build_classic_wordcloud_png(stats, dict(category_items), measure, selected_word)
 
 
 @st.cache_data(show_spinner=False)
@@ -152,67 +146,24 @@ def _handle_word_click(event: object) -> None:
 
 
 def _render_word_cloud(stats: pd.DataFrame, measure: str, selected_word: str) -> None:
-    """渲染可悬停、可点击的分类词云。"""
+    """使用 WordCloud.generate + matplotlib 渲染课堂标准版词云。"""
     cloud_stats = word_cloud_data(stats, max_words=55 if len(stats) > 50 else len(stats))
     if cloud_stats.empty:
         _empty("当前筛选范围没有可展示词云。")
         return
-    freq_items = tuple((str(row.word), float(row.score)) for row in cloud_stats.itertuples(index=False))
     category_items = tuple((str(row.word), str(row.category)) for row in cloud_stats.itertuples(index=False))
-    layout = _cached_cloud_layout(freq_items, category_items, max_words=len(cloud_stats))
-    if layout.empty:
-        _empty("词云布局生成失败，请调整 Top N 或筛选范围。")
+    png = _cached_classic_cloud_png(cloud_stats, category_items, measure, selected_word)
+    if not png:
+        _empty("词云生成失败，请调整筛选范围。")
         return
-    layout = layout.merge(
-        cloud_stats[["word", "count", "poem_count", "coverage_rate", "per_1000", "rank"]],
-        on="word",
-        how="left",
-    )
-    max_font = max(float(layout["font_size"].max()), 1.0)
-    fig = go.Figure()
-    for category, group in layout.groupby("category", observed=True):
-        colors = [CINNABAR if word == selected_word else _category_color(category) for word in group["word"]]
-        sizes = [
-            max(10.0, min(56.0, float(size) * 0.30 + (2.5 if word == selected_word else 0.0)))
-            for word, size in zip(group["word"], group["font_size"])
-        ]
-        fig.add_trace(
-            go.Scatter(
-                x=group["x"],
-                y=group["y"],
-                mode="text",
-                text=group["word"],
-                name=category,
-                textfont={"size": sizes, "color": colors},
-                customdata=np.stack(
-                    [group["word"], group["count"], group["poem_count"], group["coverage_rate"], group["per_1000"]],
-                    axis=-1,
-                ),
-                hovertemplate=(
-                    f"<b>%{{customdata[0]}}</b><br>{html.escape(category)}<br>"
-                    "出现 %{customdata[1]} 次<br>覆盖 %{customdata[2]} 首<br>"
-                    "覆盖率 %{customdata[3]:.1%}<br>每千字 %{customdata[4]:.2f}<extra></extra>"
-                ),
-            )
-        )
-    fig.update_layout(
-        title="",
-        xaxis={"visible": False, "range": [0, 1]},
-        yaxis={"visible": False, "range": [0, 1], "scaleanchor": "x"},
-        hovermode="closest",
-    )
-    _plot_layout(fig, 610, False)
-    event = st.plotly_chart(fig, use_container_width=True, config=PLOT_CONFIG, on_select="rerun", selection_mode="points", key="word_cloud_click")
-    _handle_word_click(event)
+    st.image(png, use_container_width=True)
     legend = "".join(
         f'<span class="image-chip" style="border-color:{_category_color(cat)};color:{_category_color(cat)}">{html.escape(cat)}</span>'
-        for cat in layout["category"].drop_duplicates().tolist()
+        for cat in cloud_stats["category"].drop_duplicates().tolist()
     )
     st.markdown(f'<div class="word-legend">{legend}</div>', unsafe_allow_html=True)
-    png = _cached_cloud_png(freq_items, category_items, max_words=len(cloud_stats))
-    if png:
-        st.download_button("导出词云 PNG", png, file_name="word_cloud.png", mime="image/png", key="download_word_cloud_png")
-
+    st.caption("课堂标准版词云：jieba 分词、WordCloud.generate、matplotlib 生成。点击右侧柱形可高亮对应词语。")
+    st.download_button("导出词云 PNG", png, file_name="word_cloud.png", mime="image/png", key="download_word_cloud_png")
 
 def _render_word_bar(stats: pd.DataFrame, measure: str, selected_word: str, top_n: int) -> None:
     """渲染与词云共享数据的 Top 词频横向柱状图。"""
@@ -393,7 +344,7 @@ def render_word_frequency_page(data: dict[str, pd.DataFrame], filtered: pd.DataF
         return
 
     _section("词频与词云", "CORE VIEW · 同屏探索与精确统计")
-    _note("词云用于快速感知，柱状图与词频表用于精确比较。点击词语即可查看相关诗词与共现词。")
+    _note("词云用于快速感知，柱状图与词频表用于精确比较。点击右侧柱形即可高亮词云中的对应词，并查看相关诗词与共现词。")
 
     with st.container(border=True):
         first = st.columns([1.1, 1.05, 1, 1.25])
