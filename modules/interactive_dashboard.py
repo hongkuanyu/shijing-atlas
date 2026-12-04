@@ -25,7 +25,6 @@ from modules.interactive_charts import (
     sample_size_bar,
     trend_heatmap,
     trend_line,
-    wordcloud_figure,
 )
 from modules.visual_analysis import (
     category_composition,
@@ -39,7 +38,7 @@ from modules.word_analysis import (
     period_word_trends,
     word_detail,
 )
-from modules.wordcloud_service import build_wordcloud_layout, generate_wordcloud_png
+from modules.wordcloud_service import generate_moon_wordcloud_png
 
 PLOT_CONFIG = {"displayModeBar": False, "responsive": True}
 VIEWS = ["总览", "词频探索", "诗人对比", "时期趋势"]
@@ -57,14 +56,18 @@ def _load_data() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
 
 
 @st.cache_data(show_spinner=False)
-def _cached_layout(frequencies: tuple[tuple[str, float], ...], categories: tuple[tuple[str, str], ...], max_words: int) -> pd.DataFrame:
-    return build_wordcloud_layout(dict(frequencies), dict(categories), max_words=max_words, width=1100, height=680)
-
-
-@st.cache_data(show_spinner=False)
-def _cached_png(frequencies: tuple[tuple[str, float], ...], categories: tuple[tuple[str, str], ...], max_words: int) -> bytes | None:
-    return generate_wordcloud_png(dict(frequencies), dict(categories), max_words=max_words, width=1400, height=760)
-
+def _cached_png(
+    frequencies: tuple[tuple[str, float], ...],
+    categories: tuple[tuple[str, str], ...],
+    max_words: int,
+    selected_word: str | None,
+) -> bytes | None:
+    return generate_moon_wordcloud_png(
+        dict(frequencies),
+        dict(categories),
+        selected_word=selected_word,
+        max_words=max_words,
+    )
 
 def _css() -> str:
     return r'''
@@ -234,6 +237,9 @@ def _css() -> str:
     .poem-card small { margin-left: 8px; color: var(--ink-soft); font-size: .7rem; }
     .poem-card p { margin: 8px 0 0; color: var(--ink-soft); font-size: .78rem; line-height: 1.8; white-space: normal; }
     .empty-card { padding: 28px 20px; text-align: center; color: var(--ink-soft); border: 1px dashed var(--line); }
+    .cloud-legend { display: flex; flex-wrap: wrap; gap: 7px 14px; margin: 8px 2px 2px; color: var(--ink-soft); font-size: .7rem; }
+    .cloud-legend span { display: inline-flex; gap: 5px; align-items: center; }
+    .cloud-legend i { width: 7px; height: 7px; border-radius: 50%; background: var(--swatch); }
     .method-note { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: .7rem; line-height: 1.7; }
     footer { margin-top: 30px; padding-top: 15px; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: .69rem; }
     .stButton > button {
@@ -476,28 +482,24 @@ def _overview(
         st.session_state["selected_word"] = selected_word
     _word_picks(stats, selected_word)
 
-    frequencies = tuple((str(row.word), float(row.score)) for row in stats.head(70).itertuples(index=False))
+    frequencies = tuple((str(row.word), float(row.score)) for row in stats.head(55).itertuples(index=False))
     categories = tuple((str(word), str(category)) for word, category in zip(stats["word"], stats["category"]))
-    layout = _cached_layout(frequencies, categories, 70)
     left, right = st.columns([1.3, 1], gap="large")
     with left:
         with st.container(border=True):
-            _panel_title("交互词云", "悬停查看指标，点击词语选中")
-            cloud_event = st.plotly_chart(
-                wordcloud_figure(layout, stats, selected_word),
-                width="stretch",
-                config=PLOT_CONFIG,
-                on_select="rerun",
-                selection_mode="points",
-                key="interactive_wordcloud",
-            )
-            picked = _selected_from_event(cloud_event)
-            if picked:
-                selected_word = picked
-                st.session_state["selected_word"] = picked
-            png = _cached_png(frequencies, categories, 70)
+            _panel_title("月相词云", "字号映射频率，颜色区分意象类别")
+            png = _cached_png(frequencies, categories, 55, selected_word)
             if png:
-                st.download_button("下载词云 PNG", png, file_name="诗境图谱_词云.png", mime="image/png", key="download_cloud_png")
+                st.image(png, width="stretch")
+                legend = "".join(
+                    f'<span><i style="--swatch:{CATEGORY_COLORS.get(category, "#8b8375")}"></i>{html.escape(category)}</span>'
+                    for category in stats["category"].drop_duplicates().tolist()
+                )
+                st.markdown(f'<div class="cloud-legend">{legend}</div>', unsafe_allow_html=True)
+                st.caption("点击下方快速聚焦或右侧词频柱形，选中词会在词云中变为朱砂色。")
+                st.download_button("下载月相词云 PNG", png, file_name="诗境图谱_月相词云.png", mime="image/png", key="download_cloud_png")
+            else:
+                st.info("当前筛选范围没有可展示词云。")
     with right:
         with st.container(border=True):
             _panel_title("Top 词频排行", f"{MEASURE_LABELS[measure]} · 当前选中词高亮")
@@ -510,9 +512,9 @@ def _overview(
                 key="interactive_frequency_bar",
             )
             picked = _selected_from_event(bar_event)
-            if picked:
-                selected_word = picked
+            if picked and picked != selected_word:
                 st.session_state["selected_word"] = picked
+                st.rerun()
             table = stats.head(top_n)[["rank", "word", "count", "poem_count", "coverage_rate", "per_1000", "category"]].copy()
             table = table.rename(columns={"rank": "排名", "word": "词语", "count": "次数", "poem_count": "覆盖作品", "coverage_rate": "覆盖率", "per_1000": "每千字", "category": "类别"})
             st.download_button(

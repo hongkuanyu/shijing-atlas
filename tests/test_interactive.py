@@ -8,9 +8,8 @@ from modules.interactive_charts import (
     frequency_bar,
     trend_heatmap,
     trend_line,
-    wordcloud_figure,
 )
-from modules.interactive_dashboard import _cached_layout, _load_data
+from modules.interactive_dashboard import _cached_png, _load_data
 from modules.visual_analysis import category_composition, filter_poems
 from modules.word_analysis import build_word_stats, compare_poets_words, period_word_trends
 
@@ -39,9 +38,9 @@ def test_interactive_charts_build() -> None:
     stats = build_word_stats(poems, poem_word, images, measure="poem", image_only=True)
     frequencies = tuple((str(row.word), float(row.score)) for row in stats.head(40).itertuples(index=False))
     categories = tuple((str(word), str(category)) for word, category in zip(stats["word"], stats["category"]))
-    layout = _cached_layout(frequencies, categories, 40)
-    assert layout.shape[0] > 0
-    assert len(wordcloud_figure(layout, stats, str(stats.iloc[0]["word"])).data) > 0
+    png = _cached_png(frequencies, categories, 40, str(stats.iloc[0]["word"]))
+    assert png is not None
+    assert png.startswith(b"\x89PNG")
     assert len(frequency_bar(stats, "poem", 12, str(stats.iloc[0]["word"])).data) == 1
 
     poets = ["李白", "杜甫", "王维"]

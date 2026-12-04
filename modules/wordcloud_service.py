@@ -9,10 +9,12 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
+from PIL import Image, ImageDraw, ImageFilter
 from wordcloud import WordCloud
 
-from modules.config import CATEGORY_COLORS, FONT_DIR, PAPER
+from modules.config import CATEGORY_COLORS, CINNABAR, FONT_DIR, PAPER
 
 GENERAL_COLOR = "#8b8375"
 
@@ -121,4 +123,69 @@ def generate_wordcloud_png(
     buffer = io.BytesIO()
     figure.savefig(buffer, format="png", bbox_inches="tight", facecolor=PAPER, pad_inches=0.05)
     plt.close(figure)
+    return buffer.getvalue()
+
+def generate_moon_wordcloud_png(
+    frequencies: dict[str, float],
+    categories: dict[str, str],
+    selected_word: str | None = None,
+    max_words: int = 55,
+    size: int = 1100,
+) -> bytes | None:
+    """生成圆形“月相”词云：类别配色、选中词朱砂高亮、纸张渐变背景。"""
+    if not frequencies:
+        return None
+
+    def moon_color(word: str, **_kwargs) -> str:
+        if selected_word and word == selected_word:
+            return CINNABAR
+        return word_color(word, categories.get(word))
+
+    center = size // 2
+    radius = int(size * 0.45)
+    mask = Image.new("L", (size, size), 255)
+    draw = ImageDraw.Draw(mask)
+    draw.ellipse((center - radius, center - radius, center + radius, center + radius), fill=0)
+    mask = mask.filter(ImageFilter.GaussianBlur(2))
+
+    cloud = WordCloud(
+        font_path=find_chinese_font(),
+        mask=np.array(mask),
+        mode="RGBA",
+        background_color=None,
+        max_words=max(1, int(max_words)),
+        prefer_horizontal=0.9,
+        relative_scaling=0.38,
+        min_font_size=11,
+        max_font_size=150,
+        margin=8,
+        random_state=21,
+        color_func=moon_color,
+    ).generate_from_frequencies(frequencies)
+    words_layer = cloud.to_image().convert("RGBA")
+
+    background = Image.new("RGBA", (size, size), PAPER)
+    pixels = background.load()
+    for y in range(size):
+        for x in range(size):
+            dx = (x - center) / size
+            dy = (y - center) / size
+            distance = min(1.0, (dx * dx + dy * dy) * 2.6)
+            red = int(248 + (232 - 248) * distance)
+            green = int(242 + (220 - 242) * distance)
+            blue = int(231 + (199 - 231) * distance)
+            pixels[x, y] = (red, green, blue, 255)
+
+    border = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    border_draw = ImageDraw.Draw(border)
+    border_draw.ellipse(
+        (center - radius, center - radius, center + radius, center + radius),
+        outline=(164, 127, 73, 55),
+        width=2,
+    )
+
+    result = Image.alpha_composite(background, words_layer)
+    result = Image.alpha_composite(result, border)
+    buffer = io.BytesIO()
+    result.convert("RGB").save(buffer, format="PNG", optimize=True)
     return buffer.getvalue()
