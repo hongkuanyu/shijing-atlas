@@ -153,7 +153,7 @@ def _handle_word_click(event: object) -> None:
 
 def _render_word_cloud(stats: pd.DataFrame, measure: str, selected_word: str) -> None:
     """渲染可悬停、可点击的分类词云。"""
-    cloud_stats = word_cloud_data(stats, max_words=70 if len(stats) > 50 else len(stats))
+    cloud_stats = word_cloud_data(stats, max_words=55 if len(stats) > 50 else len(stats))
     if cloud_stats.empty:
         _empty("当前筛选范围没有可展示词云。")
         return
@@ -196,12 +196,12 @@ def _render_word_cloud(stats: pd.DataFrame, measure: str, selected_word: str) ->
             )
         )
     fig.update_layout(
-        title=f"交互式词云 · 字号对应{MEASURE_LABELS[measure]}",
+        title="",
         xaxis={"visible": False, "range": [0, 1]},
         yaxis={"visible": False, "range": [0, 1], "scaleanchor": "x"},
         hovermode="closest",
     )
-    _plot_layout(fig, 610, True)
+    _plot_layout(fig, 610, False)
     event = st.plotly_chart(fig, use_container_width=True, config=PLOT_CONFIG, on_select="rerun", selection_mode="points", key="word_cloud_click")
     _handle_word_click(event)
     legend = "".join(
@@ -257,20 +257,21 @@ def _render_word_detail(chosen: str, stats: pd.DataFrame, poems: pd.DataFrame, p
     _section(f"选中词：{chosen}", "WORD DETAIL")
     st.markdown(
         f'<div class="word-detail-head"><span class="image-chip" style="border-color:{_category_color(row["category"])};color:{_category_color(row["category"])}">{html.escape(row["category"])}</span>'
-        f'<strong>{html.escape(chosen)}</strong></div>',
+        f'<strong>{html.escape(chosen)}</strong></div>'
+        f'<div class="word-summary-grid">'
+        f'<div class="word-summary-item"><span>出现次数</span><b>{int(row["count"]):,}</b></div>'
+        f'<div class="word-summary-item"><span>覆盖作品</span><b>{int(row["poem_count"]):,}</b></div>'
+        f'<div class="word-summary-item"><span>覆盖率</span><b>{float(row["coverage_rate"]):.1%}</b></div>'
+        f'<div class="word-summary-item"><span>每千字频次</span><b>{float(row["per_1000"]):.2f}</b></div>'
+        f'</div>',
         unsafe_allow_html=True,
     )
-    metrics = st.columns(4)
-    metrics[0].metric("出现次数", f"{int(row['count']):,}")
-    metrics[1].metric("覆盖作品数", f"{int(row['poem_count']):,}")
-    metrics[2].metric("覆盖率", f"{float(row['coverage_rate']):.1%}")
-    metrics[3].metric("每千字频次", f"{float(row['per_1000']):.2f}")
     left, right = st.columns([1.35, 1])
     with left:
         _section("代表诗词", "REPRESENTATIVE POEMS")
         poem_table = detail["poems"][["title", "author", "period", "content"]].copy()
-        poem_table["content"] = poem_table["content"].astype(str).str.replace("\n", " ", regex=False).str.slice(0, 38) + "…"
-        st.dataframe(poem_table.rename(columns={"title": "诗题", "author": "诗人", "period": "时期", "content": "正文节选"}), use_container_width=True, hide_index=True, height=250)
+        poem_table["content"] = poem_table["content"].astype(str).str.replace("\n", " ", regex=False).str.slice(0, 34) + "…"
+        st.dataframe(poem_table.rename(columns={"title": "诗题", "author": "诗人", "period": "时期", "content": "正文节选"}), use_container_width=True, hide_index=True, height=230)
         _download_csv(poem_table, "导出代表诗词 CSV", f"{chosen}_representative_poems.csv", "download_word_detail_poems")
     with right:
         _section("常见共现词", "CO-OCCURRENCE")
@@ -278,9 +279,8 @@ def _render_word_detail(chosen: str, stats: pd.DataFrame, poems: pd.DataFrame, p
         if co.empty:
             _empty("没有达到条件的共现词。")
         else:
-            st.dataframe(co.rename(columns={"word": "词语", "poem_count": "共现作品", "category": "类别"}), use_container_width=True, hide_index=True, height=250)
+            st.dataframe(co.rename(columns={"word": "词语", "poem_count": "共现作品", "category": "类别"}), use_container_width=True, hide_index=True, height=230)
         _note("共现作品数表示：同一首作品中同时出现该词与共现词的作品数量。")
-
 
 def _render_insights(insights: list[dict[str, str]]) -> None:
     """渲染当前数据动态生成的词频洞察。"""
@@ -392,31 +392,35 @@ def render_word_frequency_page(data: dict[str, pd.DataFrame], filtered: pd.DataF
         st.button("恢复全量数据", on_click=_restore_all_data, key="word_restore_empty")
         return
 
-    headline = st.columns([1, 1, 1.2, 1.2, 1.2, 0.8])
-    headline[0].markdown("**词频与词云**")
-    headline[5].button("恢复全量数据", on_click=_restore_all_data, key="word_restore_all", use_container_width=True)
+    _section("词频与词云", "CORE VIEW · 同屏探索与精确统计")
+    _note("词云用于快速感知，柱状图与词频表用于精确比较。点击词语即可查看相关诗词与共现词。")
 
-    controls = st.columns([1.35, 1.1, 1, 0.9, 1.25])
-    measure_label = controls[0].radio("排序口径", list(MEASURE_LABELS.values()), index=1, horizontal=True, key="word_measure")
-    measure = LABEL_MEASURES[measure_label]
-    image_only = controls[1].checkbox("只看意象词", value=True, key="word_image_only")
-    sort_desc = controls[2].radio("排序方向", ["降序", "升序"], horizontal=True, key="word_sort_order") == "降序"
-    top_n = controls[3].slider("Top N", 10, 50, 20, key="word_top_n")
-    query = controls[4].text_input("按词语搜索", placeholder="例如：月 / 山 / 风", key="word_query").strip()
+    with st.container(border=True):
+        first = st.columns([1.1, 1.05, 1, 1.25])
+        measure_label = first[0].selectbox("排序口径", list(MEASURE_LABELS.values()), index=1, key="word_measure_select")
+        measure = LABEL_MEASURES[measure_label]
+        word_scope_type = first[1].selectbox("词表范围", ["只看意象词", "全部词"], key="word_vocab_select")
+        image_only = word_scope_type == "只看意象词"
+        sort_desc = first[2].selectbox("排序方向", ["降序", "升序"], key="word_sort_select") == "降序"
+        top_n = first[3].slider("Top N", 10, 50, 20, key="word_top_n")
 
-    scope_mode = st.radio("词云范围", ["当前筛选", "诗人聚焦", "时期聚焦"], horizontal=True, key="word_cloud_scope")
-    scope_poems = filtered
-    if scope_mode == "诗人聚焦":
-        poets = sorted(filtered["author"].unique().tolist())
-        scope_poet = st.selectbox("聚焦诗人", poets, key="word_scope_poet")
-        scope_poems = filtered[filtered["author"] == scope_poet]
-    elif scope_mode == "时期聚焦":
-        periods = [period for period in PERIOD_ORDER if period in set(filtered["period"].astype(str))]
-        if not periods:
-            _empty("当前筛选没有可用的时期。")
-            return
-        scope_period = st.selectbox("聚焦时期", periods, key="word_scope_period")
-        scope_poems = filtered[filtered["period"].astype(str) == scope_period]
+        second = st.columns([1.55, 1.1, 1])
+        query = second[0].text_input("按词语搜索", placeholder="例如：月 / 山 / 风", key="word_query").strip()
+        scope_mode = second[1].selectbox("词云范围", ["当前筛选", "诗人聚焦", "时期聚焦"], key="word_scope_select")
+        second[2].button("恢复全量数据", on_click=_restore_all_data, key="word_restore_all", use_container_width=True)
+
+        scope_poems = filtered
+        if scope_mode == "诗人聚焦":
+            poets = sorted(filtered["author"].unique().tolist())
+            scope_poet = st.selectbox("聚焦诗人", poets, key="word_scope_poet")
+            scope_poems = filtered[filtered["author"] == scope_poet]
+        elif scope_mode == "时期聚焦":
+            periods = [period for period in PERIOD_ORDER if period in set(filtered["period"].astype(str))]
+            if not periods:
+                _empty("当前筛选没有可用的时期。")
+                return
+            scope_period = st.selectbox("聚焦时期", periods, key="word_scope_period")
+            scope_poems = filtered[filtered["period"].astype(str) == scope_period]
 
     stats = _cached_word_stats(scope_poems, data["poem_word"], data["images"], measure, image_only, query, sort_desc)
     all_words = filtered_poem_words(scope_poems, data["poem_word"])
@@ -434,12 +438,11 @@ def render_word_frequency_page(data: dict[str, pd.DataFrame], filtered: pd.DataF
     metrics[5].metric("最高覆盖率", str(top_coverage.iloc[0]["word"]) if not top_coverage.empty else "—")
 
     if stats.empty:
-        _empty("当前筛选、词表中没有匹配词语。请调整筛选、搜索词或恢复全量数据。")
+        _empty("当前筛选或词表中没有匹配词语。请调整筛选、搜索词或恢复全量数据。")
         st.button("恢复全量数据", on_click=_restore_all_data, key="word_restore_no_stats")
         return
-
     if not query and image_only and len(all_words[all_words["word"].isin(image_words)]) == 0:
-        _empty("当前范围没有识别到意象词，可关闭“只看意象词”查看全部词语。")
+        _empty("当前范围没有识别到意象词，可切换为“全部词”查看。")
         return
 
     selected_word = st.session_state.get("selected_word")
@@ -447,8 +450,7 @@ def render_word_frequency_page(data: dict[str, pd.DataFrame], filtered: pd.DataF
         selected_word = str(stats.iloc[0]["word"])
         st.session_state["selected_word"] = selected_word
 
-    _section("主可视化", "同一份筛选词频数据")
-    _note("点击词云或柱状图中的词语，可查看该词的出现次数、覆盖率、代表诗词和常见共现词。")
+    _section("主可视化", "词云与词频柱状图共享选中词")
     left, right = st.columns([1.55, 1])
     with left:
         _render_word_cloud(stats, measure, selected_word)
@@ -459,21 +461,27 @@ def render_word_frequency_page(data: dict[str, pd.DataFrame], filtered: pd.DataF
     _render_word_detail(selected_word, stats, scope_poems, data["poem_word"], data["images"])
     insights = generate_word_insights(stats, scope_poems, data["poem_word"], data["images"], selected_word=selected_word)
     _render_insights(insights)
-    _render_poet_comparison(scope_poems, data["poem_word"], data["images"], measure)
-    _render_period_trends(scope_poems, data["poem_word"], data["images"], stats, selected_word)
 
-    _section("统计口径说明", "METHODOLOGY")
-    table = stats[["rank", "word", "count", "poem_count", "coverage_rate", "per_1000", "category"]].rename(
-        columns={
-            "rank": "排名", "word": "词语", "count": "出现次数", "poem_count": "覆盖作品数",
-            "coverage_rate": "覆盖率", "per_1000": "每千字频次", "category": "类别",
-        }
-    )
-    table["覆盖率"] = table["覆盖率"].map(lambda value: f"{value:.1%}")
-    table["每千字频次"] = table["每千字频次"].map(lambda value: f"{value:.2f}")
-    st.dataframe(table.head(top_n), use_container_width=True, hide_index=True)
-    _note(
-        "分词方式：jieba 分词并加载意象自定义词典，过滤常见虚词、助词、标点；单字词只保留预设核心意象。"
-        "覆盖率 = 包含该词的作品数 / 当前作品总数；每千字频次 = 出现次数 / 当前总字数 × 1000。"
-        "所有统计基于当前顶部筛选与词云范围，不读取未筛选全量结果。"
-    )
+    table_tab, compare_tab, trend_tab = st.tabs(["词频表", "诗人对比", "时期趋势"])
+    with table_tab:
+        table = stats[["rank", "word", "count", "poem_count", "coverage_rate", "per_1000", "category"]].rename(
+            columns={
+                "rank": "排名", "word": "词语", "count": "出现次数", "poem_count": "覆盖作品数",
+                "coverage_rate": "覆盖率", "per_1000": "每千字频次", "category": "类别",
+            }
+        )
+        table["覆盖率"] = table["覆盖率"].map(lambda value: f"{value:.1%}")
+        table["每千字频次"] = table["每千字频次"].map(lambda value: f"{value:.2f}")
+        st.dataframe(table.head(top_n), use_container_width=True, hide_index=True)
+        _download_csv(table.head(top_n), "导出当前词频表 CSV", "word_frequency_table.csv", "download_word_frequency_table")
+    with compare_tab:
+        _render_poet_comparison(scope_poems, data["poem_word"], data["images"], measure)
+    with trend_tab:
+        _render_period_trends(scope_poems, data["poem_word"], data["images"], stats, selected_word)
+
+    with st.expander("统计口径与分词说明"):
+        _note(
+            "分词方式：jieba 分词并加载意象自定义词典，过滤常见虚词、助词、标点；单字词只保留预设核心意象。"
+            "覆盖率 = 包含该词的作品数 / 当前作品总数；每千字频次 = 出现次数 / 当前总字数 × 1000。"
+            "所有统计基于当前顶部筛选与词云范围，不读取未筛选全量结果。"
+        )

@@ -47,12 +47,12 @@ a { color: var(--cinnabar); }
 .hero, .main-nav, .filter-shell, main, footer { position: relative; z-index: 1; max-width: 1240px; margin-left: auto; margin-right: auto; }
 .hero {
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr) minmax(180px, 260px);
-  gap: 1.4rem;
+  grid-template-columns: 80px minmax(0, 1fr) minmax(170px, 240px);
+  gap: 1rem;
   align-items: center;
   overflow: hidden;
-  margin-top: 28px;
-  padding: 24px 26px 27px;
+  margin-top: 12px;
+  padding: 16px 22px 18px;
   border-top: 1px solid rgba(31, 29, 26, .68);
   border-bottom: 1px solid rgba(31, 29, 26, .2);
   background: linear-gradient(105deg, rgba(255, 255, 255, .4), rgba(232, 220, 196, .27));
@@ -82,7 +82,7 @@ a { color: var(--cinnabar); }
 }
 .hero-copy h1 {
   margin: 0;
-  font-size: clamp(2.45rem, 5vw, 4.5rem);
+  font-size: clamp(2.05rem, 4.2vw, 3.5rem);
   line-height: 1.02;
   font-weight: 600;
   letter-spacing: .12em;
@@ -340,11 +340,19 @@ footer {
 .word-legend { display: flex; flex-wrap: wrap; gap: 7px; margin: 4px 0 12px; }
 .check-label { display: flex; align-items: center; gap: 6px; color: #5f574d; font-size: .82rem; }
 .compact-search { min-width: 230px; flex: 1; }
-.search-label.compact-search { margin: 0; font-weight: 400; }@media (max-width: 980px) { .insight-grid { grid-template-columns: 1fr; } }.chart-620 { height: 620px; }
-.word-legend { display: flex; flex-wrap: wrap; gap: 7px; margin: 4px 0 12px; }
-.check-label { display: flex; align-items: center; gap: 6px; color: #5f574d; font-size: .82rem; }
-.compact-search { min-width: 230px; flex: 1; }
-.search-label.compact-search { margin: 0; font-weight: 400; }@media (max-width: 980px) {
+.search-label.compact-search { margin: 0; font-weight: 400; }
+#wordPageMetrics { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+#wordPageMetrics .metric-cell { padding: 13px 15px 14px; }
+#wordPageMetrics .metric-value { font-size: clamp(1.55rem, 2.6vw, 2.35rem); }
+#page-words .control-row { padding: 11px 14px; gap: 16px; }
+@media (max-width: 980px) {
+  #wordPageMetrics { grid-template-columns: repeat(3, 1fr); }
+  .insight-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 680px) {
+  #wordPageMetrics { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 980px) {
   .hero, .main-nav, .filter-shell, main, footer { margin-left: 18px; margin-right: 18px; }
   .grid, .search-layout { grid-template-columns: 1fr; }
   .nearby-grid { grid-template-columns: repeat(3, 1fr); }

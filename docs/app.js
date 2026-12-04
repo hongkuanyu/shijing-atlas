@@ -1138,10 +1138,10 @@ function renderWordCloudPlot(stats) {
     customdata: rows.map((row) => [row.name, row.count, row.poems, row.coverage, row.per1000, row.category]),
     hovertemplate: "<b>%{customdata[0]}</b><br>出现 %{customdata[1]} 次<br>覆盖 %{customdata[2]} 首<br>覆盖率 %{customdata[3]:.1%}<br>每千字 %{customdata[4]:.2f}<br>%{customdata[5]}<extra></extra>",
   }));
-  drawChart("wordCloudPlot", traces, baseLayout("交互式词云 · 点击词语查看详情", {
+  drawChart("wordCloudPlot", traces, baseLayout("", {
     xaxis: { visible: false, range: [0, 1] },
     yaxis: { visible: false, range: [0, 1], scaleanchor: "x" },
-    showlegend: true,
+    showlegend: false,
   }));
   const chart = document.getElementById("wordCloudPlot");
   chart.removeAllListeners?.("plotly_click");
