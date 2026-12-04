@@ -184,7 +184,7 @@ def _css() -> str:
     header[data-testid="stHeader"] { background: transparent; }
     .block-container {
       max-width: 1240px;
-      padding-top: 1.4rem;
+      padding-top: .6rem;
       padding-bottom: 4.5rem;
       position: relative; z-index: 1;
     }
@@ -194,9 +194,9 @@ def _css() -> str:
     p, label { line-height: 1.8; }
     .hero {
       position: relative; overflow: hidden;
-      display: grid; grid-template-columns: 92px minmax(0,1fr) minmax(180px,260px);
-      gap: 1.4rem; align-items: center;
-      padding: 1.45rem 1.6rem 1.55rem;
+      display: grid; grid-template-columns: 80px minmax(0,1fr) minmax(170px,240px);
+      gap: 1rem; align-items: center;
+      padding: .9rem 1.25rem 1rem;
       border-top: 1px solid rgba(31,29,26,.68);
       border-bottom: 1px solid rgba(31,29,26,.2);
       background: linear-gradient(105deg, rgba(255,255,255,.38), rgba(232,220,196,.28));
@@ -213,7 +213,7 @@ def _css() -> str:
       letter-spacing: .05em;
     }
     .hero-copy h1 {
-      font-size: clamp(2.25rem, 5vw, 4.4rem); line-height: 1.02; margin: 0;
+      font-size: clamp(2.05rem, 4.2vw, 3.45rem); line-height: 1.05; margin: 0;
       font-weight: 600; letter-spacing: .12em;
     }
     .hero-copy p { margin: .65rem 0 0; color: var(--ink-soft); font-size: .98rem; letter-spacing: .08em; }
@@ -299,7 +299,14 @@ def _css() -> str:
     .network-detail { padding: .85rem 1rem; margin: .5rem 0 .8rem; border: 1px solid rgba(31,29,26,.14); background: rgba(255,255,255,.3); }
     .network-detail strong { color: var(--cinnabar); }
     .metric-definition { margin-top: .55rem; color: #5f574d; font-size: .78rem; line-height: 1.8; }
-    @media (max-width: 980px) { .insight-grid { grid-template-columns: 1fr; } }    .word-legend { display: flex; flex-wrap: wrap; gap: .35rem; margin: .15rem 0 .55rem; }
+    @media (max-width: 980px) { .insight-grid { grid-template-columns: 1fr; } }
+    .word-summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .55rem; margin: .35rem 0 .75rem; }
+    .word-summary-item { padding: .7rem .8rem; border-top: 1px solid var(--gold); background: rgba(255,255,255,.25); }
+    .word-summary-item span { display: block; color: #5f574d; font-size: .75rem; margin-bottom: .2rem; }
+    .word-summary-item b { font-size: 1.25rem; font-weight: 500; }
+    div[data-testid="stMetric"] { padding: .42rem .6rem; border-left: 2px solid var(--gold); background: rgba(255,255,255,.2); }
+    div[data-testid="stMetricLabel"] { color: #5f574d; }
+    .word-legend { display: flex; flex-wrap: wrap; gap: .35rem; margin: .15rem 0 .55rem; }
     .word-detail-head { display: flex; align-items: center; gap: .7rem; margin: .55rem 0 .75rem; padding: .65rem .8rem; border: 1px solid rgba(31,29,26,.14); background: rgba(255,255,255,.28); }
     .word-detail-head strong { font-size: 1.25rem; color: var(--cinnabar); }
     div[data-testid="stMetric"] { padding: .55rem .7rem; border-left: 2px solid var(--gold); background: rgba(255,255,255,.24); }

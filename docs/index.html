@@ -6,9 +6,9 @@
   <meta name="description" content="诗境图谱：中国古典诗词意象与诗人风格可视化。">
   <title>诗境图谱 · 中国古典诗词可视化</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=7">
   <script src="vendor/plotly.min.js" defer></script>
-  <script src="app.js" defer></script>
+  <script src="app.js?v=7" defer></script>
 </head>
 <body>
   <div class="paper-noise" aria-hidden="true"></div>
@@ -139,7 +139,6 @@
 
     <section class="page active" id="page-words">
       <div class="section-heading"><span>词频与词云</span><small>WORD FREQUENCY · CORE VIEW</small></div>
-      <div class="button-row"><button class="secondary-button" id="restoreWordFilters">恢复全量数据</button><button class="secondary-button" id="exportWordPageCsv">导出当前词频 CSV</button><button class="secondary-button" id="exportWordPagePng">导出词云 PNG</button></div>
       <div class="control-row">
         <div class="segmented" id="wordPageMeasure">
           <button data-measure="count">出现次数</button>
@@ -181,6 +180,7 @@
           <div class="chart chart-620" id="wordBarPlot"></div>
         </article>
       </div>
+      <div class="button-row"><button class="secondary-button" id="restoreWordFilters">恢复全量数据</button><button class="secondary-button" id="exportWordPageCsv">导出当前词频 CSV</button><button class="secondary-button" id="exportWordPagePng">导出词云 PNG</button></div>
       <article class="panel">
         <div class="section-heading"><span>选中词详情</span><small>WORD DETAIL</small></div>
         <div class="network-detail" id="wordPageDetail"></div>
