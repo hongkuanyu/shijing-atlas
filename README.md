@@ -95,8 +95,8 @@ python -m modules.pipeline --recollect
 
 - jieba 分词、意象自定义词典和停用词过滤；
 - 出现次数、覆盖作品数、每千字频次三种排序口径；
-- 可点击、可悬停、按类别着色的交互式词云；
-- 词云与 Top 词频柱状图共享选中词状态；
+- 使用 jieba + WordCloud.generate + matplotlib 的课堂标准版词云；
+- 词云与 Top 词频柱状图共享选中词状态，柱形点击后高亮对应词；
 - 选中词详情、代表诗词和常见共现词；
 - 两位或三位诗人的词频对比；
 - 初唐至晚唐的词频趋势和样本量提示；
@@ -117,6 +117,24 @@ python -m modules.pipeline --recollect
 - 基于字符 TF-IDF 的相似诗词推荐；
 - 与全局朝代、时期、诗人、题材筛选联动。
 
+### 课堂标准版词云实现
+
+核心实现位于 `modules/wordcloud_classic.py`，使用课程中常见的代码流程：
+
+```python
+text = " ".join(jieba.cut(content))
+wc = WordCloud(
+    font_path=font_path,
+    background_color="#f4eddd",
+    width=1300,
+    height=560,
+).generate(text)
+plt.imshow(wc, interpolation="bilinear")
+plt.axis("off")
+plt.savefig("word_cloud.png")
+```
+
+项目在此基础上增加了当前筛选、词频口径、类别颜色和选中词高亮。
 ## 5. 数据流程
 
 ```text
