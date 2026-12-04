@@ -28,8 +28,9 @@
 
   <nav class="main-nav" id="mainNav" aria-label="页面导航">
     <button class="nav-item active" data-page="overview">数据总览</button>
-    <button class="nav-item" data-page="compare">诗人对比</button>
+    <button class="nav-item" data-page="words">词频与词云</button>
     <button class="nav-item" data-page="network">意象图谱</button>
+    <button class="nav-item" data-page="compare">诗人对比</button>
     <button class="nav-item" data-page="ai">AI 风格分析</button>
     <button class="nav-item" data-page="search">诗词检索</button>
   </nav>
@@ -136,6 +137,77 @@
       </article>
     </section>
 
+    <section class="page" id="page-words">
+      <div class="section-heading"><span>词频与词云</span><small>WORD FREQUENCY · CORE VIEW</small></div>
+      <div class="button-row"><button class="secondary-button" id="restoreWordFilters">恢复全量数据</button><button class="secondary-button" id="exportWordPageCsv">导出当前词频 CSV</button><button class="secondary-button" id="exportWordPagePng">导出词云 PNG</button></div>
+      <div class="control-row">
+        <div class="segmented" id="wordPageMeasure">
+          <button data-measure="count">出现次数</button>
+          <button class="active" data-measure="poem">覆盖作品数</button>
+          <button data-measure="per1000">每千字频次</button>
+        </div>
+        <label class="check-label"><input id="wordPageImageOnly" type="checkbox" checked> 只看意象词</label>
+        <div class="segmented" id="wordPageSort">
+          <button class="active" data-sort="desc">降序</button>
+          <button data-sort="asc">升序</button>
+        </div>
+        <label class="range-control">Top N <output id="wordPageTopNValue">20</output>
+          <input id="wordPageTopN" type="range" min="10" max="50" value="20">
+        </label>
+        <label class="search-label compact-search">按词语搜索
+          <input id="wordPageQuery" type="search" placeholder="例如：月 / 山 / 风">
+        </label>
+      </div>
+      <div class="control-row">
+        <div class="segmented" id="wordPageScope">
+          <button class="active" data-scope="current">当前筛选</button>
+          <button data-scope="poet">诗人聚焦</button>
+          <button data-scope="period">时期聚焦</button>
+        </div>
+        <label class="select-label">聚焦对象
+          <select id="wordScopeValue" hidden></select>
+        </label>
+        <p class="tiny">词云与柱状图共享同一份筛选词频；点击词语查看相关诗词。</p>
+      </div>
+      <div class="metric-strip" id="wordPageMetrics"></div>
+      <div class="grid grid-58-42">
+        <article class="panel">
+          <div class="section-heading"><span>交互式词云</span><small>WORD CLOUD</small></div>
+          <div class="chart chart-620" id="wordCloudPlot"></div>
+          <div class="word-legend" id="wordCloudLegend"></div>
+        </article>
+        <article class="panel">
+          <div class="section-heading"><span>Top 词频</span><small>RANKED WORDS</small></div>
+          <div class="chart chart-620" id="wordBarPlot"></div>
+        </article>
+      </div>
+      <article class="panel">
+        <div class="section-heading"><span>选中词详情</span><small>WORD DETAIL</small></div>
+        <div class="network-detail" id="wordPageDetail"></div>
+      </article>
+      <article class="panel">
+        <div class="section-heading"><span>自动洞察</span><small>AUTO INSIGHTS</small></div>
+        <div class="insight-grid" id="wordPageInsights"></div>
+      </article>
+      <article class="panel">
+        <div class="section-heading"><span>诗人词频对比</span><small>POET WORD COMPARISON</small></div>
+        <div class="poet-chips" id="wordPageComparePoets"></div>
+        <div class="control-row"><label class="range-control">对比词数 <output id="wordPageCompareTopNValue">12</output><input id="wordPageCompareTopN" type="range" min="5" max="20" value="12"></label></div>
+        <div class="chart chart-500" id="wordPageCompareChart"></div>
+        <div class="network-detail" id="wordPageCompareSummary"></div>
+      </article>
+      <article class="panel">
+        <div class="section-heading"><span>时期词频趋势</span><small>PERIOD WORD TREND</small></div>
+        <div class="inline-chips" id="wordPageTrendWords"></div>
+        <div class="segmented" id="wordPageTrendMeasure"><button class="active" data-trend-measure="coverage">覆盖率</button><button data-trend-measure="per1000">每千字频次</button></div>
+        <div class="chart chart-460" id="wordPageTrendChart"></div>
+      </article>
+      <article class="panel">
+        <div class="section-heading"><span>词频表</span><small>FREQUENCY TABLE</small></div>
+        <div class="table-wrap" id="wordPageTable"></div>
+        <div class="metric-definition"><strong>口径：</strong>覆盖率 = 包含该词的作品数 / 当前作品总数；每千字频次 = 出现次数 / 当前总字数 × 1000。</div>
+      </article>
+    </section>
     <section class="page" id="page-network">
       <div class="control-row network-controls">
         <div class="chip-label">意象类别 <div class="inline-chips" id="networkCategories"></div></div>
@@ -177,34 +249,12 @@
 
     <section class="page" id="page-ai">
       <div class="metric-strip" id="aiMetrics"></div>
-      <p class="note" id="aiScopeNote">本页使用全量 354 首作品分析，顶部筛选不作用于聚类、相似度和词频统计。聚类仅依据字符 TF-IDF 特征，是统计意义上的风格邻近，不代表文学价值判断。</p>
+      <p class="note" id="aiScopeNote">本页使用全量 354 首作品分析，顶部筛选不作用于聚类和相似度计算。聚类仅依据字符 TF-IDF 特征，是统计意义上的风格邻近，不代表文学价值判断。</p>
       <article class="panel">
         <div class="section-heading"><span>诗人风格聚类</span><small>STYLE CLUSTERS</small></div>
         <div class="chart chart-540" id="clusterChart"></div>
       </article>
       <div class="cluster-cards" id="clusterCards"></div>
-
-      <article class="panel">
-        <div class="section-heading"><span>词频统计</span><small>WORD FREQUENCY</small></div>
-        <div class="control-row">
-          <label class="range-control">显示词数 <output id="wordTopNValue">20</output>
-            <input id="wordTopN" type="range" min="10" max="30" value="20">
-          </label>
-          <div class="segmented" id="wordMode">
-            <button class="active" data-mode="count">出现次数</button>
-            <button data-mode="per1000">每千字频次</button>
-          </div>
-        </div>
-        <div class="grid grid-58-42">
-          <div class="chart chart-560" id="wordFrequencyChart"></div>
-          <div>
-            <div class="word-cloud compact" id="wordFrequencyCloud"></div>
-            <p class="note">词频由 jieba 分词并结合意象自定义词典统计；单字词仅保留预设核心意象，常见虚词已过滤。</p>
-          </div>
-        </div>
-        <div class="table-wrap" id="wordFrequencyTable"></div>
-        <div class="button-row"><button class="secondary-button" id="exportWordFrequency">导出全量词频 CSV</button></div>
-      </article>
 
       <div class="grid grid-38-62">
         <article class="panel">
