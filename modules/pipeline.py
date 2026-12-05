@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 
 from modules.analyzer import run_analysis
 from modules.collector import collect_poems
@@ -12,10 +13,12 @@ from modules.preprocessor import preprocess
 from modules.word_frequency import build_word_frequency
 
 
-def build(force_collect: bool = False) -> dict:
-    raw_snapshot = RAW_DIR / "poems_raw.json"
-    if force_collect or not raw_snapshot.exists():
+def build(force_collect: bool = False, raw_snapshot: Path | None = None) -> dict:
+    raw_snapshot = raw_snapshot or RAW_DIR / "poems_raw.json"
+    if force_collect:
         collect_poems(RAW_DIR, raw_snapshot)
+    if not raw_snapshot.exists():
+        raise FileNotFoundError(f"未找到诗文快照：{raw_snapshot}")
     if not IMAGE_DICT_JSON.exists():
         from tools.build_image_dict import main as build_dictionary
 
@@ -38,15 +41,24 @@ def build(force_collect: bool = False) -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="重建诗境图谱全部本地数据")
-    parser.add_argument("--recollect", action="store_true", help="从 data/raw 重新采集代表诗人快照")
+    parser = argparse.ArgumentParser(description="Rebuild poem atlas analysis data")
+    parser.add_argument("--recollect", action="store_true", help="Recollect from local data/raw snapshots")
+    parser.add_argument("--from-crawl", action="store_true", help="Use the textbook Requests + BeautifulSoup crawl snapshot")
     args = parser.parse_args()
-    result = build(force_collect=args.recollect)
-    print("构建完成")
-    print(f"诗词：{len(result['poems'])}")
-    print(f"诗人：{result['poet_features'].shape[0]}")
-    print(f"意象：{len(result['images'])}（命中 {int((result['image_stats']['total_count'] > 0).sum())}）")
-    print(f"主表：{POEMS_CSV}")
+    raw_snapshot = None
+    if args.from_crawl:
+        from modules.textbook_crawler import crawl_tang_poems
+
+        crawled_snapshot = RAW_DIR / "textbook_crawl" / "poems_raw.json"
+        if not crawled_snapshot.exists():
+            crawled_snapshot = crawl_tang_poems()
+        raw_snapshot = crawled_snapshot
+    result = build(force_collect=args.recollect, raw_snapshot=raw_snapshot)
+    print("Analysis complete")
+    print(f"Poems: {len(result['poems'])}")
+    print(f"Poets: {result['poet_features'].shape[0]}")
+    print(f"Images: {len(result['images'])}, active: {int((result['image_stats']['total_count'] > 0).sum())}")
+    print(f"Output: {POEMS_CSV}")
 
 
 if __name__ == "__main__":
