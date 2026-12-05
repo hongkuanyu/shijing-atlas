@@ -127,6 +127,11 @@ def _render_animated_frequency_bar(
 def _css() -> str:
     return r'''
     <style>
+    @font-face {
+      font-family: 'MaShanZheng';
+      src: url('/app/static/fonts/MaShanZheng-wordcloud.woff') format('woff');
+      font-display: swap;
+    }
     :root {
       --paper: #f4eddd;
       --paper-light: #fbf7ee;
@@ -563,10 +568,10 @@ def _overview(
 
     cloud_frequencies = tuple(
         (str(word), float(score))
-        for word, score in zip(stats["word"].head(60), stats["score"].head(60))
+        for word, score in zip(stats["word"].head(73), stats["score"].head(73))
     )
     categories = tuple((str(word), str(category)) for word, category in zip(stats["word"], stats["category"]))
-    layout = _cached_wordcloud_layout(cloud_frequencies, categories, 60)
+    layout = _cached_wordcloud_layout(cloud_frequencies, categories, 73)
     left, right = st.columns([1.25, 1], gap="large")
     with left:
         with st.container(border=True):

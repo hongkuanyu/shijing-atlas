@@ -102,11 +102,11 @@ def build_radial_word_layout(
 
     ordered = sorted(frequencies.items(), key=lambda item: float(item[1]), reverse=True)[: max(1, int(max_words))]
     ring_specs = [
-        (1, 0.0, -90.0, 54.0),
-        (7, 0.20, -90.0, 38.0),
-        (12, 0.33, -78.0, 28.0),
-        (18, 0.46, -66.0, 21.0),
-        (99, 0.58, -54.0, 17.0),
+        (1, 0.0, -90.0, 52.0),
+        (10, 0.16, -90.0, 36.0),
+        (16, 0.29, -78.0, 27.0),
+        (20, 0.41, -66.0, 20.0),
+        (99, 0.52, -54.0, 17.0),
     ]
     rows = []
     cursor = 0
@@ -124,6 +124,10 @@ def build_radial_word_layout(
                 x = 0.5 + radius * math.cos(angle)
                 y = 0.5 + radius * 0.93 * math.sin(angle)
                 font_size = max(13.0, base_size - index * (0.8 if ring_index == 1 else 0.35))
+            seed = sum((index + 1) * ord(char) for index, char in enumerate(str(word)))
+            x += ((seed % 13) / 12 - 0.5) * 0.018
+            y += (((seed // 13) % 13) / 12 - 0.5) * 0.018
+            font_size *= 0.9 + ((seed % 7) / 6) * 0.2
             rows.append(
                 {
                     "word": str(word),
@@ -139,6 +143,42 @@ def build_radial_word_layout(
             cursor += 1
         if cursor >= len(ordered):
             break
+
+    for _ in range(260):
+        moved = False
+        for left_index in range(len(rows)):
+            left = rows[left_index]
+            left_half_w = max(0.012, len(left["word"]) * float(left["font_size"]) / 900)
+            left_half_h = max(0.01, float(left["font_size"]) / 1200)
+            for right_index in range(left_index + 1, len(rows)):
+                right = rows[right_index]
+                right_half_w = max(0.012, len(right["word"]) * float(right["font_size"]) / 900)
+                right_half_h = max(0.01, float(right["font_size"]) / 1200)
+                dx = float(right["x"]) - float(left["x"])
+                dy = float(right["y"]) - float(left["y"])
+                min_dx = left_half_w + right_half_w + 0.006
+                min_dy = left_half_h + right_half_h + 0.006
+                if abs(dx) >= min_dx or abs(dy) >= min_dy:
+                    continue
+                push_x = min_dx - abs(dx)
+                push_y = min_dy - abs(dy)
+                if push_x <= push_y:
+                    direction = 1.0 if dx >= 0 else -1.0
+                    shift = push_x / 2 + 0.0005
+                    left["x"] = max(0.035, min(0.965, float(left["x"]) - direction * shift))
+                    right["x"] = max(0.035, min(0.965, float(right["x"]) + direction * shift))
+                else:
+                    direction = 1.0 if dy >= 0 else -1.0
+                    shift = push_y / 2 + 0.0005
+                    left["y"] = max(0.035, min(0.965, float(left["y"]) - direction * shift))
+                    right["y"] = max(0.035, min(0.965, float(right["y"]) + direction * shift))
+                moved = True
+        if not moved:
+            break
+
+    for row in rows:
+        row["x"] = round(float(row["x"]), 5)
+        row["y"] = round(float(row["y"]), 5)
     return pd.DataFrame(rows)
 
 

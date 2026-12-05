@@ -9,6 +9,7 @@ import plotly.graph_objects as go
 from modules.config import BLUE, CINNABAR, GOLD, INK, INK_SOFT, MOSS, PAPER
 
 SERIF = "Noto Serif SC, Songti SC, STSong, SimSun, serif"
+BRUSH_FONT = "MaShanZheng, STKaiti, KaiTi, serif"
 CATEGORY_COLORS = {
     "自然": MOSS,
     "情感": CINNABAR,
@@ -49,7 +50,7 @@ def empty_figure(message: str) -> go.Figure:
 
 
 def wordcloud_figure(layout: pd.DataFrame, stats: pd.DataFrame, selected_word: str | None = None) -> go.Figure:
-    """Render an interactive typographic word field."""
+    """Render an expressive, colorful, interactive word cloud."""
     if layout.empty or stats.empty:
         return empty_figure("当前筛选范围没有可展示词语")
 
@@ -60,46 +61,42 @@ def wordcloud_figure(layout: pd.DataFrame, stats: pd.DataFrame, selected_word: s
     size_min = float(data["font_size"].min())
     size_max = float(data["font_size"].max())
     if size_max > size_min:
-        data["display_size"] = 16.0 + (data["font_size"].astype(float) - size_min) / (size_max - size_min) * 38.0
+        data["display_size"] = 15.0 + (data["font_size"].astype(float) - size_min) / (size_max - size_min) * 39.0
     else:
-        data["display_size"] = 28.0
-    top_words = set(data.nlargest(14, "score")["word"].astype(str))
+        data["display_size"] = 27.0
 
+    seeds = data["word"].astype(str).map(
+        lambda word: sum((index + 1) * ord(char) for index, char in enumerate(word))
+    )
+    data["x_jitter"] = data["x"].astype(float)
+    data["y_jitter"] = data["y"].astype(float)
+
+    fig = go.Figure()
     if selected_word and selected_word in set(data["word"].astype(str)):
         selected = data[data["word"].astype(str) == selected_word]
-        fig = go.Figure()
         fig.add_trace(
             go.Scatter(
-                x=selected["x"],
-                y=selected["y"],
+                x=selected["x_jitter"],
+                y=selected["y_jitter"],
                 mode="text",
                 text=selected["word"],
                 textfont={
                     "size": selected["display_size"].astype(float) + 18.0,
-                    "color": "rgba(158, 52, 40, .14)",
-                    "family": SERIF,
+                    "color": "rgba(158, 52, 40, .15)",
+                    "family": BRUSH_FONT,
                 },
                 hoverinfo="skip",
                 showlegend=False,
             )
         )
-    else:
-        fig = go.Figure()
 
-    groups = [
-        ("selected", CINNABAR, 1.0),
-        ("primary", "#2b2a25", 1.0),
-        ("secondary", "#6c665b", 0.9),
-    ]
-    for tone, color, opacity in groups:
-        if tone == "selected":
-            group = data[data["word"].astype(str) == selected_word]
-        elif tone == "primary":
-            group = data[data["word"].astype(str).isin(top_words) & (data["word"].astype(str) != selected_word)]
-        else:
-            group = data[~data["word"].astype(str).isin(top_words) & (data["word"].astype(str) != selected_word)]
-        if group.empty:
-            continue
+    selected_group = data[data["word"].astype(str) == selected_word]
+    groups = [(str(category), group) for category, group in data.groupby("category", observed=True, sort=False)]
+    if not selected_group.empty:
+        groups.insert(0, ("selected", selected_group))
+
+    for category, group in groups:
+        color = CINNABAR if category == "selected" else CATEGORY_COLORS.get(category, "#6c665b")
         sizes = group["display_size"].astype(float)
         custom = np.stack(
             [
@@ -114,12 +111,11 @@ def wordcloud_figure(layout: pd.DataFrame, stats: pd.DataFrame, selected_word: s
         )
         fig.add_trace(
             go.Scatter(
-                x=group["x"],
-                y=group["y"],
+                x=group["x_jitter"],
+                y=group["y_jitter"],
                 mode="text",
                 text=group["word"],
-                textfont={"size": sizes, "color": color, "family": SERIF},
-                opacity=opacity,
+                textfont={"size": sizes, "color": color, "family": BRUSH_FONT},
                 customdata=custom,
                 hoverlabel={"bgcolor": "#fffaf0", "bordercolor": "#d7cbb8"},
                 hovertemplate=(
@@ -130,8 +126,8 @@ def wordcloud_figure(layout: pd.DataFrame, stats: pd.DataFrame, selected_word: s
             )
         )
 
-    fig.update_xaxes(visible=False, range=[0.01, 0.99], fixedrange=True)
-    fig.update_yaxes(visible=False, range=[0.01, 0.99], fixedrange=True)
+    fig.update_xaxes(visible=False, range=[-0.04, 1.04], fixedrange=True)
+    fig.update_yaxes(visible=False, range=[-0.04, 1.04], fixedrange=True)
     _layout(fig, 620, False)
     fig.update_layout(
         margin={"l": 8, "r": 8, "t": 18, "b": 8},
