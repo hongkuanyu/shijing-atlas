@@ -49,21 +49,58 @@ def empty_figure(message: str) -> go.Figure:
 
 
 def wordcloud_figure(layout: pd.DataFrame, stats: pd.DataFrame, selected_word: str | None = None) -> go.Figure:
-    """把 WordCloud 布局转换为可悬停、可点击的 Plotly 文字图。"""
+    """Render an interactive typographic word field."""
     if layout.empty or stats.empty:
         return empty_figure("当前筛选范围没有可展示词语")
+
     details = stats[["word", "count", "poem_count", "coverage_rate", "per_1000", "category"]]
     data = layout.merge(details, on="word", how="left", suffixes=("", "_detail"))
     data["category"] = data["category_detail"].fillna(data["category"])
-    fig = go.Figure()
-    for category, group in data.groupby("category", observed=True, sort=False):
-        sizes = np.clip(group["font_size"].astype(float) * 0.12, 8, 80)
-        colors = []
-        for word in group["word"]:
-            if selected_word and word == selected_word:
-                colors.append(CINNABAR)
-            else:
-                colors.append(CATEGORY_COLORS.get(str(category), "#8b8375"))
+    data["score"] = data["count"].astype(float)
+    size_min = float(data["font_size"].min())
+    size_max = float(data["font_size"].max())
+    if size_max > size_min:
+        data["display_size"] = 16.0 + (data["font_size"].astype(float) - size_min) / (size_max - size_min) * 38.0
+    else:
+        data["display_size"] = 28.0
+    top_words = set(data.nlargest(14, "score")["word"].astype(str))
+
+    if selected_word and selected_word in set(data["word"].astype(str)):
+        selected = data[data["word"].astype(str) == selected_word]
+        fig = go.Figure()
+        fig.add_trace(
+            go.Scatter(
+                x=selected["x"],
+                y=selected["y"],
+                mode="text",
+                text=selected["word"],
+                textfont={
+                    "size": selected["display_size"].astype(float) + 18.0,
+                    "color": "rgba(158, 52, 40, .14)",
+                    "family": SERIF,
+                },
+                hoverinfo="skip",
+                showlegend=False,
+            )
+        )
+    else:
+        fig = go.Figure()
+
+    groups = [
+        ("selected", CINNABAR, 1.0),
+        ("primary", "#2b2a25", 1.0),
+        ("secondary", "#6c665b", 0.9),
+    ]
+    for tone, color, opacity in groups:
+        if tone == "selected":
+            group = data[data["word"].astype(str) == selected_word]
+        elif tone == "primary":
+            group = data[data["word"].astype(str).isin(top_words) & (data["word"].astype(str) != selected_word)]
+        else:
+            group = data[~data["word"].astype(str).isin(top_words) & (data["word"].astype(str) != selected_word)]
+        if group.empty:
+            continue
+        sizes = group["display_size"].astype(float)
         custom = np.stack(
             [
                 group["word"].astype(str),
@@ -81,22 +118,27 @@ def wordcloud_figure(layout: pd.DataFrame, stats: pd.DataFrame, selected_word: s
                 y=group["y"],
                 mode="text",
                 text=group["word"],
-                textfont={"size": sizes, "color": colors, "family": SERIF},
-                name=str(category),
+                textfont={"size": sizes, "color": color, "family": SERIF},
+                opacity=opacity,
                 customdata=custom,
+                hoverlabel={"bgcolor": "#fffaf0", "bordercolor": "#d7cbb8"},
                 hovertemplate=(
                     "<b>%{customdata[0]}</b><br>出现 %{customdata[1]} 次<br>覆盖 %{customdata[2]} 首"
                     "<br>覆盖率 %{customdata[3]:.1%}<br>每千字 %{customdata[4]:.2f}<br>%{customdata[5]}<extra></extra>"
                 ),
+                showlegend=False,
             )
         )
-    fig.update_xaxes(visible=False, range=[0, 1], fixedrange=True)
-    fig.update_yaxes(visible=False, range=[0, 1], fixedrange=True)
-    _layout(fig, 560, True)
+
+    fig.update_xaxes(visible=False, range=[0.01, 0.99], fixedrange=True)
+    fig.update_yaxes(visible=False, range=[0.01, 0.99], fixedrange=True)
+    _layout(fig, 620, False)
     fig.update_layout(
-        margin={"l": 4, "r": 4, "t": 38, "b": 8},
-        legend={"orientation": "h", "x": 0.01, "y": 1.08, "font": {"size": 10}, "itemclick": "toggle"},
+        margin={"l": 8, "r": 8, "t": 18, "b": 8},
+        hovermode="closest",
         clickmode="event+select",
+        dragmode=False,
+        selectdirection="any",
     )
     return fig
 

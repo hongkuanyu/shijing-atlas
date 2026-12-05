@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import html
+import tempfile
 import time
+from pathlib import Path
 
 import pandas as pd
 import streamlit as st
@@ -26,6 +28,7 @@ from modules.interactive_charts import (
     sample_size_bar,
     trend_heatmap,
     trend_line,
+    wordcloud_figure,
 )
 from modules.visual_analysis import (
     category_composition,
@@ -39,8 +42,8 @@ from modules.word_analysis import (
     period_word_trends,
     word_detail,
 )
-from modules.moon_atlas import build_moon_links, build_moon_nodes, moon_atlas
-from modules.wordcloud_service import build_moon_cloud_layout, generate_moon_wordcloud_png
+from modules.basic_wordcloud import create_wordcloud_from_frequencies
+from modules.wordcloud_service import build_radial_word_layout
 
 PLOT_CONFIG = {"displayModeBar": False, "responsive": True}
 VIEWS = ["总览", "词频探索", "诗人对比", "时期趋势"]
@@ -58,30 +61,23 @@ def _load_data() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
 
 
 @st.cache_data(show_spinner=False)
-def _cached_png(
-    frequencies: tuple[tuple[str, float], ...],
-    categories: tuple[tuple[str, str], ...],
-    max_words: int,
-    selected_word: str | None,
-) -> bytes | None:
-    return generate_moon_wordcloud_png(
-        dict(frequencies),
-        dict(categories),
-        selected_word=selected_word,
-        max_words=max_words,
-    )
-
-
-MEASURE_COLUMNS = {"count": "count", "poem": "poem_count", "per1000": "per_1000"}
+def _cached_basic_wordcloud(frequencies: tuple[tuple[str, float], ...]) -> bytes:
+    with tempfile.TemporaryDirectory() as directory:
+        output_path = Path(directory) / "wordcloud.png"
+        create_wordcloud_from_frequencies(dict(frequencies), output_path, width=1200, height=820, max_words=56)
+        return output_path.read_bytes()
 
 
 @st.cache_data(show_spinner=False)
-def _cached_moon_layout(
+def _cached_wordcloud_layout(
     frequencies: tuple[tuple[str, float], ...],
     categories: tuple[tuple[str, str], ...],
     max_words: int,
 ) -> pd.DataFrame:
-    return build_moon_cloud_layout(dict(frequencies), dict(categories), max_words=max_words)
+    return build_radial_word_layout(dict(frequencies), dict(categories), max_words=max_words)
+
+
+MEASURE_COLUMNS = {"count": "count", "poem": "poem_count", "per1000": "per_1000"}
 
 
 def _ease_out_cubic(progress: float) -> float:
@@ -565,24 +561,38 @@ def _overview(
             st.session_state["selected_word"] = selected_word
         _word_picks(stats, selected_word)
 
-    frequencies = tuple((str(row.word), float(row.score)) for row in stats.head(55).itertuples(index=False))
+    cloud_frequencies = tuple(
+        (str(word), float(score))
+        for word, score in zip(stats["word"].head(60), stats["score"].head(60))
+    )
     categories = tuple((str(word), str(category)) for word, category in zip(stats["word"], stats["category"]))
-    left, right = st.columns([1.3, 1], gap="large")
+    layout = _cached_wordcloud_layout(cloud_frequencies, categories, 60)
+    left, right = st.columns([1.25, 1], gap="large")
     with left:
         with st.container(border=True):
-            _panel_title("月相星图", "点击意象词，月面会展开共现连线；左侧筛选同步影响整张星图")
-            layout = _cached_moon_layout(frequencies, categories, 55)
-            nodes = build_moon_nodes(stats, layout, 55)
-            node_words = tuple(node["word"] for node in nodes)
-            links = build_moon_links(poem_word, tuple(poems["poem_id"].astype(str)), node_words)
-            clicked_word = moon_atlas(nodes, links, selected_word, key="overview_moon_atlas")
-            if clicked_word and clicked_word in set(node_words) and clicked_word != selected_word:
-                st.session_state["selected_word"] = clicked_word
+            _panel_title("意象词场", "悬停查看词频，点击词语联动右侧统计与下方诗句")
+            cloud_event = st.plotly_chart(
+                wordcloud_figure(layout, stats, selected_word),
+                width="stretch",
+                config=PLOT_CONFIG,
+                on_select="rerun",
+                selection_mode="points",
+                key="interactive_wordcloud",
+            )
+            picked_word = _selected_from_event(cloud_event)
+            if picked_word and picked_word != selected_word:
+                st.session_state["selected_word"] = picked_word
                 st.rerun()
-            st.caption("悬停时月面泛起墨晕与共现连线；点击后在下方展开相关诗句与完整统计。")
-            png = _cached_png(frequencies, categories, 55, selected_word)
+            st.caption("教材版由 WordCloud 生成；交互词场按词频分层排布，字号表示词频。")
+            png = _cached_basic_wordcloud(cloud_frequencies)
             if png:
-                st.download_button("下载月相词云 PNG", png, file_name="诗境图谱_月相词云.png", mime="image/png", key="download_cloud_png")
+                st.download_button(
+                    "下载基础词云 PNG",
+                    png,
+                    file_name="诗境图谱_基础词云.png",
+                    mime="image/png",
+                    key="download_basic_wordcloud",
+                )
     with right:
         with st.container(border=True):
             _panel_title("Top 词频排行", f"{MEASURE_LABELS[measure]} · 当前选中词高亮")

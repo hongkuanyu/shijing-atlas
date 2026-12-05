@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import math
 from pathlib import Path
 
 import matplotlib
@@ -88,6 +89,57 @@ def build_wordcloud_layout(
     frame["x"] = 0.08 if x_max == x_min else 0.08 + (frame["raw_x"] - x_min) / (x_max - x_min) * 0.84
     frame["y"] = 0.08 if y_max == y_min else 0.08 + (frame["raw_y"] - y_min) / (y_max - y_min) * 0.84
     return frame.drop(columns=["raw_x", "raw_y"])
+
+
+def build_radial_word_layout(
+    frequencies: dict[str, float],
+    categories: dict[str, str],
+    max_words: int = 34,
+) -> pd.DataFrame:
+    """Create a controlled radial typographic layout without drawing a shape."""
+    if not frequencies:
+        return pd.DataFrame(columns=["word", "x", "y", "font_size", "orientation", "category", "color", "value"])
+
+    ordered = sorted(frequencies.items(), key=lambda item: float(item[1]), reverse=True)[: max(1, int(max_words))]
+    ring_specs = [
+        (1, 0.0, -90.0, 54.0),
+        (7, 0.20, -90.0, 38.0),
+        (12, 0.33, -78.0, 28.0),
+        (18, 0.46, -66.0, 21.0),
+        (99, 0.58, -54.0, 17.0),
+    ]
+    rows = []
+    cursor = 0
+    for ring_index, (limit, radius, start_angle, base_size) in enumerate(ring_specs):
+        count = min(limit, len(ordered) - cursor)
+        if count <= 0:
+            break
+        for index in range(count):
+            word, value = ordered[cursor]
+            if radius == 0:
+                x, y = 0.5, 0.5
+                font_size = base_size
+            else:
+                angle = math.radians(start_angle + 360.0 * index / count)
+                x = 0.5 + radius * math.cos(angle)
+                y = 0.5 + radius * 0.93 * math.sin(angle)
+                font_size = max(13.0, base_size - index * (0.8 if ring_index == 1 else 0.35))
+            rows.append(
+                {
+                    "word": str(word),
+                    "x": round(x, 5),
+                    "y": round(y, 5),
+                    "font_size": round(font_size, 2),
+                    "orientation": 0.0,
+                    "category": categories.get(str(word), "一般词语"),
+                    "color": word_color(str(word), categories.get(str(word))),
+                    "value": float(value),
+                }
+            )
+            cursor += 1
+        if cursor >= len(ordered):
+            break
+    return pd.DataFrame(rows)
 
 
 def build_moon_cloud_layout(

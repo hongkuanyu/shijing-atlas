@@ -54,3 +54,37 @@ def create_wordcloud(
     output_path.parent.mkdir(parents=True, exist_ok=True)
     cloud.to_file(str(output_path))
     return output_path
+
+def create_wordcloud_from_frequencies(
+    frequencies: dict[str, float],
+    output_path: Path,
+    *,
+    font_path: Path = DEFAULT_FONT_PATH,
+    width: int = 1500,
+    height: int = 1200,
+    max_words: int = 72,
+) -> Path:
+    """Generate a basic word cloud directly from a word-frequency dictionary."""
+    if not frequencies:
+        raise ValueError("没有可生成词云的词语。")
+    if not font_path.exists():
+        raise FileNotFoundError(f"未找到中文字体：{font_path}")
+
+    cloud = WordCloud(
+        font_path=str(font_path),
+        width=width,
+        height=height,
+        background_color=PAPER,
+        max_words=max_words,
+        min_font_size=12,
+        max_font_size=180,
+        prefer_horizontal=0.88,
+        relative_scaling=0.34,
+        margin=10,
+        random_state=42,
+        color_func=_poem_color,
+    )
+    cloud.generate_from_frequencies({word: float(value) for word, value in frequencies.items()})
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    cloud.to_file(str(output_path))
+    return output_path
